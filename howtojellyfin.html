@@ -1,159 +1,119 @@
 <!doctype html>
-<html lang="en-US">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>How to connect to my Jellyfin server</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the jellyfin server · austinmiller.net</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap" rel="stylesheet">
 <style>
-    body {
-        font-family: Arial, sans-serif;
-        background-color: #fafafa;
-        color: #333;
-        margin: 0;
-        padding: 0;
-        line-height: 1.6;
-    }
+  :root {
+    --bg: #06090b; --ink: #c9d2d5; --dim: #7f8c91; --rule: #1a2328;
+    --crt: #8fc3e6; --jelly: #aa5cc3;
+    --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+    --mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 1.06rem/1.7 Georgia, 'Times New Roman', serif; min-height: 100vh;
+         background: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(143, 195, 230, .12), transparent 70%), var(--bg); }
+  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  a { color: var(--crt); }
+  .back { font-family: var(--hand); font-size: 1.35rem; color: var(--dim); text-decoration: none; }
+  .back:hover { color: var(--ink); }
+  h1, h2 { font-family: var(--hand); font-weight: 600; line-height: 1.1; color: #e6ecee; }
+  h1 { font-size: clamp(2.4rem, 7.5vw, 3.6rem); margin: 1.2rem 0 1.8rem; text-align: center; }
+  h1 .glow { color: var(--crt); text-shadow: 0 0 22px rgba(143, 195, 230, .5); }
+  h2 { font-size: 2rem; margin: 0 0 .6rem; }
 
-    h1 {
-        text-align: center;
-        font-size: 2em;
-        margin-top: 30px;
-        color: #0b5394;
-    }
+  /* the television */
+  .tv { display: block; width: min(300px, 78%); margin: 4rem auto 2.6rem; position: relative; transform: rotate(-2deg);
+        text-decoration: none; transition: transform .4s; }
+  .tv:hover { transform: rotate(0deg) scale(1.03); }
+  .tv::before, .tv::after { content: ''; position: absolute; bottom: 100%; left: 50%; width: 2px; height: 46px;
+                            background: #2a353b; transform-origin: bottom; }
+  .tv::before { transform: rotate(-32deg); } .tv::after { transform: rotate(28deg); height: 52px; }
+  .tv .body { background: #141a1e; border: 2px solid #0a0f12; border-radius: 14px; padding: 14px 54px 14px 14px; position: relative;
+              box-shadow: 0 0 60px rgba(143, 195, 230, .18), 0 18px 30px rgba(0, 0, 0, .6); }
+  .tv .body::after { content: ''; position: absolute; right: 18px; top: 22px; width: 14px; height: 14px; border-radius: 50%;
+                     background: #0a0f12; box-shadow: 0 26px 0 #0a0f12; }
+  .tv .screen { position: relative; border-radius: 18px / 24px; overflow: hidden; background: #0f0f0f; aspect-ratio: 4 / 3;
+                box-shadow: inset 0 0 28px rgba(0, 0, 0, .9); animation: flicker 3.1s infinite steps(1); }
+  .tv .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tv .screen::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+                       background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, .35) 2px 4px),
+                                   radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .55)); }
+  @keyframes flicker { 0%,100% { opacity: 1 } 12% { opacity: .82 } 14% { opacity: 1 } 61% { opacity: .9 } 63% { opacity: .65 } 65% { opacity: 1 } }
+  .tv .legs { display: flex; justify-content: space-between; padding: 0 24px; }
+  .tv .legs i { width: 5px; height: 14px; background: #0a0f12; }
+  .tv .legs i:first-child { transform: rotate(12deg); } .tv .legs i:last-child { transform: rotate(-12deg); }
 
-    .logo {
-        display: flex;
-        justify-content: center;
-        margin: 20px 0;
-    }
+  .addr { text-align: center; margin: 0 0 2.4rem; }
+  .addr a { font: 600 1.2rem var(--mono); color: #fff; text-decoration: none; padding: .55rem 1rem; display: inline-block;
+            border: 1px solid var(--rule); border-left: 3px solid var(--crt); background: rgba(255, 255, 255, .02); overflow-wrap: anywhere; }
+  .addr a:hover { border-color: var(--crt); }
 
-    .logo img {
-        width: 200px;
-        max-width: 80%;
-    }
+  .card { padding: 1.4rem 1.5rem; border: 1px solid var(--rule); background: rgba(255, 255, 255, .015); }
+  .card ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+  .card li { margin: .4rem 0; }
+  .card li::marker { color: var(--crt); font-family: var(--hand); font-size: 1.3rem; }
+  code { font-family: var(--mono); font-size: .95em; color: #fff; overflow-wrap: anywhere; }
+  .ok, .bad { margin: .5rem 0; padding-left: .9rem; border-left: 2px solid; }
+  .ok { border-color: #81d881; } .bad { border-color: var(--jelly); }
 
-    .flowchart {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 40px;
-        margin: 40px auto;
-        max-width: 800px;
-        padding: 0 20px;
-    }
+  .or { display: flex; align-items: center; gap: 1rem; margin: 1.6rem 0; font-family: var(--hand); font-size: 1.6rem; color: var(--dim); }
+  .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
 
-    .step {
-        background: white;
-        border: 2px solid #0b5394;
-        border-radius: 10px;
-        padding: 20px;
-        width: 100%;
-        max-width: 500px;
-        text-align: center;
-        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    }
+  footer { text-align: center; margin-top: 3.5rem; color: var(--dim); }
+  footer .sig { font-family: var(--hand); font-size: 1.6rem; color: var(--crt); }
 
-    .step h2 {
-        margin-top: 0;
-        color: #0b5394;
-    }
-
-    .arrow {
-        font-size: 2em;
-        color: #ff66c4;
-        animation: bounce 1.2s infinite;
-    }
-
-    @keyframes bounce {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(8px); }
-    }
-
-    footer {
-        text-align: center;
-        margin-top: 50px;
-        padding: 20px;
-        font-size: 0.9em;
-        color: #777;
-        border-top: 1px solid #ddd;
-    }
-
-    .or-divider {
-    font-size: 1.2em;
-    font-weight: bold;
-    color: #777;
-    margin: 10px 0;
-    position: relative;
-    text-align: center;
-    }
-
-    .or-divider::before,
-    .or-divider::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        width: 40%;
-        height: 1px;
-        background: #ccc;
-    }
-
-    .or-divider::before {
-        left: 0;
-    }
-
-    .or-divider::after {
-        right: 0;
-    }
-
-    a {
-        text-decoration: none;
-        color: black;
-    }
-    </style>
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
+<main>
 
-    <h1>How to connect to my Jellyfin server</h1>
+<a class="back" href="./">← back into the forest</a>
 
-    <div class="logo">
-        <a href="https://jellyfin.austinmiller.net"><img src="images/jellyfin.png" alt="Jellyfin Logo"></a>
-    </div>
+<h1>watch something on <span class="glow">my tv</span></h1>
 
-    <div class="flowchart">
-        <!-- Phone/Computer -->
-        <div class="step">
-            <h2>📱 Phone / 💻 Computer</h2>
-            <p>Open your browser and go to:</p>
-            <a href="https://jellyfin.austinmiller.net"><b>jellyfin.austinmiller.net</b></a>
-            <p>You should see the profile pictures immediately!</p>
-            <p>Click your profile (I chose a picture and name) → Type your password (I set one for you)</p>
-            <b>If it worked you should see some movies and/or TV shows and you're all done</b><br>
-            <b>If it said you "couldn't connect" or "couldn't sign in" then you just typed the password wrong. Usually they're all lowercase so check that and try again.</b><br>
-            <p>Text me what you want your password to be and I'll just set it for you!</p>
-        </div>
+<a class="tv" href="https://jellyfin.austinmiller.net" aria-label="Open Jellyfin">
+  <div class="body"><div class="screen"><img src="assets/jellyfin.png" alt="Jellyfin"></div></div>
+  <div class="legs"><i></i><i></i></div>
+</a>
 
-        <div class="or-divider">OR</div>
+<p class="addr"><a href="https://jellyfin.austinmiller.net">jellyfin.austinmiller.net</a></p>
 
-        <!-- Roku -->
-        <div class="step">
-            <h2>📺 Roku</h2>
-            <ol style="text-align:left; max-width:300px; margin:auto;">
-                <li>Download the <b>Jellyfin app</b> from the Roku Channel Store. Open it!</li>
-                <li>It should ask for a "server address" or "IP address". Type in: <b>jellyfin.austinmiller.net</b></li>
-                and connect/'press enter'/click the arrow'
-                <li>If you see profile pictures, you’re in!</li>
-                <li>Sign in with your account → done!</li>
-                <li>If you don't see the profiles then something went wrong</li>
-                <li>If you saw the pictures but couldn't sign in then your password is wrong. Text me to update it. It takes like 20 seconds.</li>
-            </ol>
-        </div>
-    </div>
+<section class="card">
+  <h2>📱 phone / 💻 computer</h2>
+  <ol>
+    <li>Open your browser and go to <a href="https://jellyfin.austinmiller.net"><code>jellyfin.austinmiller.net</code></a>. You should see profile pictures right away.</li>
+    <li>Click your profile (I chose a picture and name for you).</li>
+    <li>Type your password (I set one for you).</li>
+  </ol>
+  <p class="ok">See some movies and/or TV shows? You're all done.</p>
+  <p class="bad">Says it "couldn't connect" or "couldn't sign in"? You just typed the password wrong. They're usually all lowercase, so check that and try again.</p>
+</section>
 
-    <footer>
-        <p><em>Last updated: October 1, 2025</em></p>
-        <p style="color:#0b5394;">May death come swiftly for us all</p>
-        <!-- Reuse your footer links here -->
-    </footer>
+<div class="or">or</div>
 
+<section class="card">
+  <h2>📺 roku</h2>
+  <ol>
+    <li>Download the <b>Jellyfin app</b> from the Roku Channel Store. Open it!</li>
+    <li>When it asks for a "server address" or "IP address", type <code>jellyfin.austinmiller.net</code> and connect.</li>
+    <li>See profile pictures? You're in. Sign in with your account and you're done!</li>
+  </ol>
+  <p class="bad">No profiles? Something went wrong. Saw the pictures but couldn't sign in? Your password is wrong.</p>
+</section>
+
+<p style="margin-top:2rem">Want a different password, or something broke? Text me and I'll fix it. It takes like 20 seconds.</p>
+
+<footer>
+  <p><em>Last updated: November 28, 2026</em></p>
+  <p class="sig">May death come swiftly for us all</p>
+</footer>
+
+</main>
 </body>
 </html>

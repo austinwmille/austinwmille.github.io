@@ -1,205 +1,177 @@
 <!doctype html>
-<html lang="en-US">
-
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minecraft</title>
-<link rel="stylesheet" href="austin3.css" />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Caveat&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the minecraft server · austinmiller.net</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070a0c; --ink: #c9d2d5; --dim: #7f8c91; --rule: #1c2429;
+    --warm: #ffb35c; --switch: #ddb3d8; --xbox: #81d881; --home: #76badc;
+    --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body { margin: 0; color: var(--ink); font: 1.06rem/1.7 Georgia, 'Times New Roman', serif;
+         background: radial-gradient(ellipse 80% 45% at 50% -5%, rgba(255, 179, 92, .10), transparent 70%), var(--bg);
+         min-height: 100vh; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  a { color: var(--warm); }
+  .back { font-family: var(--hand); font-size: 1.35rem; color: var(--dim); text-decoration: none; }
+  .back:hover { color: var(--ink); }
+  h1, h2 { font-family: var(--hand); font-weight: 600; line-height: 1.1; color: #e6ecee; }
+  h1 { font-size: clamp(2.6rem, 8vw, 4rem); margin: 1.2rem 0 .3rem; }
+  h1 .glow { color: var(--warm); text-shadow: 0 0 22px rgba(255, 179, 92, .45); }
+  h2 { font-size: 2.1rem; margin: 3rem 0 .6rem; }
+  hr { border: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--rule), transparent); margin: 2.8rem 0; }
 
+  .server { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1.2rem; margin: 1.6rem 0;
+            padding: 1.2rem 1.4rem; border: 1px solid var(--rule); border-left: 3px solid var(--warm);
+            background: rgba(255, 255, 255, .02); }
+  .server dt { color: var(--dim); }
+  .server dd { margin: 0; font: 600 1.15rem/1.6 ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; color: #fff; overflow-wrap: anywhere; }
+
+  .note { margin: .9rem 0; padding: .1rem 0 .1rem 1rem; border-left: 2px solid currentColor; }
+  .note p { margin: .3rem 0; color: var(--ink); }
+  .home { color: var(--home); } .switch { color: var(--switch); } .xbox { color: var(--xbox); }
+  .jump { font-family: var(--hand); font-size: 1.25rem; color: inherit; }
+
+  .sig { font-family: var(--hand); font-size: 1.9rem; color: var(--warm); }
+
+  ol.steps { padding-left: 0; list-style: none; counter-reset: s; }
+  ol.steps > li { counter-increment: s; margin: 0 0 1.3rem; padding-left: 2.6rem; position: relative; }
+  ol.steps > li > label { cursor: pointer; }
+  ol.steps > li input { position: absolute; left: 0; top: .3rem; width: 1.2rem; height: 1.2rem; accent-color: var(--warm); }
+  ol.steps > li:has(input:checked) > label { color: var(--dim); text-decoration: line-through; text-decoration-color: rgba(255, 179, 92, .5); }
+  ol.steps ul { margin: .5rem 0 0; }
+  ol.steps ul li { margin: .35rem 0; }
+
+  .video { position: relative; aspect-ratio: 16 / 9; margin: 1.2rem 0; border: 1px solid var(--rule); }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .dns { font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; font-size: .95rem; }
+
+  .bugs li { margin: .55rem 0; }
+  .bugs s { color: var(--dim); }
+
+  .end { text-align: center; margin-top: 3.5rem; color: var(--dim); }
+  .end img { width: min(260px, 60%); border-radius: 2px; opacity: .85; }
+  .end .cowboy { color: #ff7043; }
+  .socials { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.1rem; margin-top: 1.4rem;
+             font-family: var(--hand); font-size: 1.3rem; }
+  .socials a { color: var(--dim); text-decoration: none; }
+  .socials a:hover { color: var(--ink); }
+</style>
 </head>
+<body>
+<main>
 
-<body >
-    <div class="sigdiv">
-<h3 id="indextitle">Austin Miller</h3>
-<h3 id="sig">.net</h3>
+<a class="back" href="./">← back into the forest</a>
+
+<h1>wanna craft some <span class="glow">mines</span>?</h1>
+<p>Hey there! Add this server:</p>
+
+<dl class="server">
+  <dt>address / IP</dt><dd>minecraft.austinmiller.net</dd>
+  <dt>port</dt><dd>19132</dd>
+  <dt>name</dt><dd>nipsded</dd>
+</dl>
+
+<div class="note home">
+  <p>If you are at my house (<i>id est</i> connected to my home wifi) the server address may different. It should work the same with the above IP without having to text me.</p>
 </div>
-
-<div id="splashtxt"></div>
-<script src="splash.js"></script>
-
-<div class="topnav" id="myTopnav">
-    <a href="austin3.html"><i class="fa fa-home" title="Home"></i></a>
-    <a href="projects.html"><i class="fa fa-briefcase" title="Projects"></i></a>
-    <a href="resume.html"><i class="fa fa-file-alt" title="Resume"></i></a>
-    <a href="about.html"><i class="fa fa-user" title="About"></i></a>
-    <a href="minecraft.html" class="active"><i class="fa fa-cube" title="Minecraft"></i></a>
-    <a href="index.html"><i class="fa fa-user-tie" title="Professional Portfolio"></i></a>
-    
+<div class="note switch">
+  <p>If you are on a <b>Nintendo Switch</b>, you don't have an 'ADD SERVER' button and must <a class="jump" href="#switch">click here</a> for instructions.</p>
 </div>
-    
-    <hr id="topnavhr">
-
-
-<div>
-    <p> Hey there! Wanna craft some mines? Add this server:
-        <ul>
-            <li>Server address/IP: <big><b>minecraft.austinmiller.net</big></b></li><br>
-            <li>Port: <big><b>19132</big></b></li>
-        </ul>
-    </p>
-    <br>
-        <pre style="white-space: pre-wrap; color:#76BADC;">
-If you are at my house (<i>id est</i> connected to my home wifi) the server address may different. It should work the same with the above IP without having to text me.
-                    </pre>
-        <pre style="white-space: pre-wrap; color:#DDB3D8;">
-If you are on a <big><b>Nintendo Switch</big></b>, you don't have an 'ADD SERVER' button and must <button><a href="#switch" style="text-decoration: none; color: inherit;">click here</a></button> for instructions.
-                    </pre>
-        <pre style="white-space: pre-wrap; color:#81D881;">
-If you are on an <big><b>Xbox</big></b> or <big><b>PlayStation</big></b>, please <button><a href="#xbox" style="text-decoration: none; color: inherit;">click here</a></button> for instructions.
-                    </pre>
+<div class="note xbox">
+  <p>If you are on an <b>Xbox</b> or <b>PlayStation</b>, please <a class="jump" href="#xbox">click here</a> for instructions.</p>
 </div>
 
 <hr>
 
-<p> 
+<p>Welcome to the page. This server should be up most of the time, though no one ever plays on it. Often I use a VPN for unrelated, <i>completely legal activities</i>, and so the server may be down from midnight to the morning. If I notice someone is online I will leave it on.</p>
 
-    <br>
-    Welcome to the page. This server should be up most of the time, though no one ever plays on it. Often I use a VPN for unrelated, <i>completely legal activities</i>, and so the server may be down from midnight to the morning. If I notice someone is online I will leave it on. <br><br>
-    If you have played Minecraft a decent bit, or sort of know what you're doing
-    then you don't have to read anything. Just know that this is a <b>bedrock server</b> rather than java, and use the info above to add the server to your minecraft client. If you want more
-    information or are having trouble then keep reading.
-    <br><br>
-    
-    This server is intended mostly for friends and family. It's a vanilla server with no cheats or mods rn. 
-    It's just something that's there if you ever want to play with
-    someone and need a free and easy-ish way to do that. To that end, this is a <i>mostly</i> kid friendly server. Don't be ugly; respect others.
-    <br><br>
+<p>If you have played Minecraft a decent bit, or sort of know what you're doing then you don't have to read anything. Just know that this is a <b>bedrock server</b> rather than java, and use the info above to add the server to your minecraft client. If you want more information or are having trouble then keep reading.</p>
 
-    If you are having trouble connecting or need help with computer stuff or Minecraft stuff in general then feel free to
-    reach out to me. If you know @demonv1337 irl he can help you out as well. 
-    You can contact me using the social media links at the bottom of the page, or text me, or whatever way is easiest for you.
-    <br><br>
-    May death come swiftly for us all,<br>
-    <sig id="signat">nips</sig>
-</p>
-    
-    <hr id="instructions">
-    <br>
-<p>
-    <big>Here's detailed instructions most people won't need:</big> <small>(use the checkboxes to mark your progress)</small>
-    <ol>
-        <li><input type="checkbox"/> Open minecraft and log in and stuff. </li><br><br>
-        <li><input type="checkbox"/> Go to the "<i>Server</i>" tab, not "<i>Friends</i>" like we were doing before. </li><br><br>
-        <li id="goback"><input type="checkbox"/> Scroll down, past the 'featured' servers, and press <b>add server</b>. 
-            <ul>
-                <br>
-                <li>If you cannot see that button then you are probably
-                    using a console like a Switch or Xbox. You can still connect, and don't
-                    worry it's not very hard.
-                </li>
-                <br>
-                <li style="color:#DDB3D8;">There are additional instructions for a Switch <button><a href="#switch" style="text-decoration: none; color: inherit;">here</a></button>.</li><br>
-                <li style="color:#81D881;">Even easier instructions for Xbox and PlayStation are posted <button><a href="#xbox" style="text-decoration: none; color: inherit;">here</a></button></li>
-            </ul>
-        </li><br><br>
-        <li><input type="checkbox"/> The <b>server name</b> is "<i>nipsded</i>". I do not know if this is important yet.
-            You can try to name it whatever you want..i think it'll probs work and anyways.</li><br><br>
-        <li><input type="checkbox"/> The <b>server address</b> is "<i>minecraft.austinmiller.net</i>". Notice that it's different from the
-            page you're on right now! 
-            <ul>
-                <li>It might just say <b>address</b>, or <b>IP address</b>, or something else. They are all the same thing!
+<p>This server is intended mostly for friends and family. It's a vanilla server with no cheats or mods rn. It's just something that's there if you ever want to play with someone and need a free and easy-ish way to do that. To that end, this is a <i>mostly</i> kid friendly server. Don't be ugly; respect others.</p>
 
-                </li>
-            </ul>
-        </li><br><br>
-        <li><input type="checkbox"/> The <b>port</b> should be filled in for you already. It should say
-            "<i>19132</i>". If it says a different number then change it. If it doesn't say 
-            anything at all then type it in. </li><br><br>
-        <li><input type="checkbox"/> Now press <b>Save</b>! After saving the server details, it should take you back to the list of featured servers
-                (which is stupid) but if you scroll down you should see "nipsded" (or whatever server name you gave it)
-                and it should now be saved for whenever you want to join. Godspeed 
-        </li><br><br>
-    </ol>
-</p>
+<p>If you are having trouble connecting or need help with computer stuff or Minecraft stuff in general then feel free to reach out to me. If you know @demonv1337 irl he can help you out as well. You can contact me using the social media links at the bottom of the page, or text me, or whatever way is easiest for you.</p>
+
+<p>May death come swiftly for us all,<br><span class="sig">nips</span></p>
+
+<hr id="instructions">
+
+<h2>detailed instructions most people won't need</h2>
+<p style="color:var(--dim)">(use the checkboxes to mark your progress)</p>
+
+<ol class="steps">
+  <li><input type="checkbox" id="s1"><label for="s1">Open minecraft and log in and stuff.</label></li>
+  <li><input type="checkbox" id="s2"><label for="s2">Go to the "<i>Server</i>" tab, not "<i>Friends</i>" like we were doing before.</label></li>
+  <li id="goback"><input type="checkbox" id="s3"><label for="s3">Scroll down, past the 'featured' servers, and press <b>add server</b>.</label>
+    <ul>
+      <li>If you cannot see that button then you are probably using a console like a Switch or Xbox. You can still connect, and don't worry it's not very hard.</li>
+      <li class="switch">There are additional instructions for a Switch <a class="jump" href="#switch">here</a>.</li>
+      <li class="xbox">Even easier instructions for Xbox and PlayStation are posted <a class="jump" href="#xbox">here</a>.</li>
+    </ul>
+  </li>
+  <li><input type="checkbox" id="s4"><label for="s4">The <b>server name</b> is "<i>nipsded</i>". I do not know if this is important yet. You can try to name it whatever you want..i think it'll probs work and anyways.</label></li>
+  <li><input type="checkbox" id="s5"><label for="s5">The <b>server address</b> is "<i>minecraft.austinmiller.net</i>". Notice that it's different from the page you're on right now!</label>
+    <ul><li>It might just say <b>address</b>, or <b>IP address</b>, or something else. They are all the same thing!</li></ul>
+  </li>
+  <li><input type="checkbox" id="s6"><label for="s6">The <b>port</b> should be filled in for you already. It should say "<i>19132</i>". If it says a different number then change it. If it doesn't say anything at all then type it in.</label></li>
+  <li><input type="checkbox" id="s7"><label for="s7">Now press <b>Save</b>! After saving the server details, it should take you back to the list of featured servers (which is stupid) but if you scroll down you should see "nipsded" (or whatever server name you gave it) and it should now be saved for whenever you want to join. Godspeed</label></li>
+</ol>
+
 <hr id="switch">
-<br>
-<div>
-    <p>
-        <big>Are you playing on a Switch?</big> <br>
-        <pre style="white-space: pre-wrap;">
-        <small>
-You will have to make a small change to your internet settings on your Switch. I have tested this on mine <br>
-Follow the video and do not be scared! There is no way to break or lose anything by doing this, but you can contact me if you have any questions.</small>
-</pre>
-        
-        <pre style="white-space: pre-wrap; color:#DDB3D8;">
-            <small>
-    Just follow the instructions in this video.</small>
-            </pre>
-        <div class="video-container">
-        <iframe width="560" height="315" src="https://www.youtube.com/embed/zalT_oR1nPM?si=tzxvdgnb_OJOzn1h" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        </div>
-        <br>
-            <ul style="color:#DDB3D8;font-size:small;">
-                <li>Primary DNS = 104.238.130.180</li><br>
-                <li>Secondary DNS = 8.8.8.8</li>
-            </ul>
-    </p>
-    <hr id="xbox">
 
+<h2 class="switch">are you playing on a Switch?</h2>
+<p>You will have to make a small change to your internet settings on your Switch. I have tested this on mine.</p>
+<p>Follow the video and do not be scared! There is no way to break or lose anything by doing this, but you can contact me if you have any questions.</p>
+<p class="switch">Just follow the instructions in this video.</p>
+<div class="video">
+  <iframe src="https://www.youtube.com/embed/zalT_oR1nPM?si=tzxvdgnb_OJOzn1h" title="Switch instructions video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 </div>
+<ul class="switch dns">
+  <li>Primary DNS = 104.238.130.180</li>
+  <li>Secondary DNS = 8.8.8.8</li>
+</ul>
 
-<div>
-    <p>
-        <big>Hello Xbox friends</big> (and PS4/PS5)<br>
-        <pre style="white-space: pre-wrap;">
-        <small>You have to download an app on your phone to connect. I use the app also, sometimes. It's free for iPhone and Android!</small>
-</pre>
-        
-        <pre style="white-space: pre-wrap; color:#81D881;">
-            <small>
-    Just follow the instructions in this video.<br>
-    I literally made this video for you guys so I hope it helps.
-            </small>
-            </pre>
-            <div class="video-container">
-            <iframe width="560" height="315" src="https://www.youtube.com/embed/PFgRRTeTvIk?si=9Ojx55JhI7Jwj7Y_" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        </div>
-        <br>
-    </p>
-    <hr>
+<hr id="xbox">
 
-</div>
-
-<div>
-    <p> Here are some known bugs, problems, or future plans atm:
-        <ul>
-            <li><s>You cannot play on a Switch! This is Nintendo's fault and idk a workaround rn, sorry</s><br><br>
-            
-            <li><s>I can't figure out how to show coordinates, so if you get lost you're on your own.</s></li><br>
-
-            <li><s>People attached to my home wifi CANNOT connect unless using a Playstation lol</s></li><br><br>
-
-            <li>Merge this server with @Demon's realm (probably complicated)</li><br><br>
-
-            <li>Test add-ons in general</li><br><br>
-
-            <li>steal some add-ons for free, heheheh</li>
-        </ul>
-    </p>
+<h2 class="xbox">hello Xbox friends <small>(and PS4/PS5)</small></h2>
+<p>You have to download an app on your phone to connect. I use the app also, sometimes. It's free for iPhone and Android!</p>
+<p class="xbox">Just follow the instructions in this video.<br>I literally made this video for you guys so I hope it helps.</p>
+<div class="video">
+  <iframe src="https://www.youtube.com/embed/PFgRRTeTvIk?si=9Ojx55JhI7Jwj7Y_" title="Xbox and PlayStation instructions video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 </div>
 
 <hr>
-<br><br>
 
-<div align="center">
-<img src="images\sunset.jpg" width="30%"><br><br>
-<button><a href="#" style="text-decoration: none; color: inherit;">What are YOU looking at??</a></button>
-<br>
-<p><em>Last update: September 2, 2025</em></p>
-  <p style="color: #FF7043">See you space cowboy</p>
+<h2>known bugs, problems, or future plans atm</h2>
+<ul class="bugs">
+  <li><s>You cannot play on a Switch! This is Nintendo's fault and idk a workaround rn, sorry</s></li>
+  <li><s>I can't figure out how to show coordinates, so if you get lost you're on your own.</s></li>
+  <li><s>People attached to my home wifi CANNOT connect unless using a Playstation lol</s></li>
+  <li>Merge this server with @Demon's realm (probably complicated)</li>
+  <li>Test add-ons in general</li>
+  <li>steal some add-ons for free, heheheh</li>
+</ul>
+
+<div class="end">
+  <img src="assets/sunset.jpg" alt="a sunset"><br>
+  <p><a class="jump" href="#">What are YOU looking at??</a></p>
+  <p><em>Last update: September 2, 2025</em></p>
+  <p class="cowboy">See you space cowboy</p>
+  <nav class="socials" aria-label="Social links">
+    <a href="https://www.instagram.com/austinwmille/">instagram</a>
+    <a href="assets/snapcodeBitmoji.svg">snapchat</a>
+    <a href="https://github.com/austinwmille">github</a>
+    <a href="https://twitter.com/austinwmille">twitter</a>
+    <a href="https://discord.gg/sDSUBHH5ju">discord</a>
+  </nav>
 </div>
 
-<div class="footer" id="footer">
-    <a href="https://www.instagram.com/austinwmille/" class="fab fa-instagram"></a>
-    <a href="images/snapchat.jpg" class="fab fa-snapchat"></a>
-    <a href="https://github.com/austinwmille" class="fab fa-github"></a>
-    <a href="https://twitter.com/austinwmille" class="fab fa-twitter"></a>
-    <a href="https://discord.gg/sDSUBHH5ju" class="fab fa-discord"></a>
-</div>
+</main>
 </body>
 </html>
