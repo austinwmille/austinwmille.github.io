@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>austinmiller.net</title>
+<meta name="description" content="Austin Miller. A foggy forest with a Minecraft server, a portfolio, and something watching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #d6dde0;
+    --bg: #05070a;
+    --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+    /* one tile of fog noise, tinted pale blue-grey; alpha comes from the noise */
+    --fog-tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='300'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.0035 0.011' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.60  0 0 0 0 0.66  0 0 0 0 0.70  2.4 0 0 0 -0.95'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+  body { font-family: var(--hand); }
+
+  #scene { position: fixed; inset: 0; overflow: hidden; }
+  .layer, .fog, #flies { position: absolute; inset: -6%; will-change: transform; pointer-events: none; }
+  .layer svg { width: 100%; height: 100%; display: block; }
+  #flies { width: 112%; height: 112%; }
+
+  .fog { top: var(--top); bottom: auto; height: var(--h); opacity: var(--op); overflow: hidden;
+         -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+                 mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+  .fog i { position: absolute; top: 0; left: 0; height: 100%; width: 200%;
+           background: var(--fog-tex) var(--bp, 0) 0 / 50% 100% repeat-x;
+           animation: drift var(--dur) linear infinite; }
+  @keyframes drift { to { transform: translateX(-50%); } }
+
+  /* the lantern: everything is a bit darker away from the cursor */
+  #lantern { position: fixed; inset: 0; pointer-events: none;
+             background: radial-gradient(circle 38vmax at var(--mx, 50%) var(--my, 65%),
+                         rgba(255, 214, 160, .045), rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .55) 100%); }
+
+  /* things you can click */
+  .hot { pointer-events: auto; cursor: pointer; outline: none; transition: filter .5s; }
+  .hot:hover, .hot:focus-visible { filter: brightness(1.6) drop-shadow(0 0 10px rgba(255, 232, 196, .45)); }
+  .label { font-family: var(--hand); font-size: 30px; text-anchor: middle; fill: #e8eef0;
+           paint-order: stroke; stroke: rgba(3, 5, 7, .85); stroke-width: 5px; stroke-linejoin: round;
+           opacity: 0; transition: opacity .7s; pointer-events: none; }
+  .wisp .label { font-size: 25px; }
+  .hot:hover .label, .hot:focus-visible .label { opacity: .92; transition-duration: .25s; }
+  body.reveal .label { opacity: .8; }
+  @media (hover: none) { body.reveal .label { opacity: .95; } #lost { display: none; } }
+  .carve { font-family: var(--hand); font-size: 18px; text-anchor: middle; fill: #3d4c53; pointer-events: none; }
+
+  .flicker { animation: flicker 4.3s infinite steps(1); }
+  @keyframes flicker { 0%,100% { opacity: 1 } 7% { opacity: .82 } 9% { opacity: 1 } 51% { opacity: .9 } 53% { opacity: .7 } 55% { opacity: 1 } 80% { opacity: .93 } }
+  .screen { animation: screen 2.7s infinite steps(1); }
+  @keyframes screen { 0%,100% { opacity: .85 } 13% { opacity: .55 } 15% { opacity: .9 } 40% { opacity: .7 } 62% { opacity: .95 } 64% { opacity: .4 } 66% { opacity: .85 } }
+  .eyes { fill: #dcf7a6; transform-box: fill-box; transform-origin: center; animation: blink 6.5s infinite; }
+  @keyframes blink { 0%, 44%, 48%, 100% { transform: scaleY(1) } 46% { transform: scaleY(.08) } }
+  .smoke circle { fill: #75848a; opacity: 0; transform-box: fill-box; transform-origin: center; animation: smoke 7s infinite ease-out; }
+  @keyframes smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.6) } 15% { opacity: .18 } 100% { opacity: 0; transform: translate(18px, -90px) scale(2.6) } }
+  .wisp { animation: float 6s infinite ease-in-out; }
+  @keyframes float { 0%,100% { transform: translate(0, 0) } 33% { transform: translate(3px, -9px) } 66% { transform: translate(-4px, -3px) } }
+  .tw { animation: twinkle 5s infinite ease-in-out; }
+  @keyframes twinkle { 50% { opacity: .1 } }
+
+  /* text on top */
+  .title { position: fixed; top: max(3vh, env(safe-area-inset-top)); left: 4vw; margin: 0; z-index: 2;
+           font-weight: 400; font-size: clamp(2rem, 4.2vw, 3.4rem); color: rgba(214, 221, 224, .55);
+           text-shadow: 0 0 18px rgba(0, 0, 0, .9); pointer-events: none; }
+  .title span { font-size: .55em; opacity: .5; }
+  #whisper { position: fixed; top: calc(max(3vh, env(safe-area-inset-top)) + clamp(2.6rem, 5.4vw, 4.4rem)); left: 4.4vw;
+             margin: 0; z-index: 2; font-size: clamp(1rem, 1.6vw, 1.35rem); color: rgba(214, 221, 224, .38);
+             transition: opacity 1.5s; pointer-events: none; }
+  #lost { position: fixed; left: 4vw; bottom: max(3vh, env(safe-area-inset-bottom)); z-index: 2;
+          background: none; border: 0; padding: .3em .2em; font: inherit; font-size: 1.25rem;
+          color: rgba(214, 221, 224, .3); cursor: pointer; transition: color .4s; }
+  #lost:hover, #lost:focus-visible { color: rgba(214, 221, 224, .8); outline: none; }
+
+  /* plain list of every link, for screen readers */
+  #paths { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #paths a { color: rgba(214, 221, 224, .7); text-decoration: none; margin: 0 .45em; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body class="reveal">
+
+<h1 class="title">Austin Miller<span>.net</span></h1>
+<p id="whisper"></p>
+
+<div id="scene"></div>
+<div id="lantern"></div>
+
+<button id="lost" type="button" aria-pressed="false">lost?</button>
+
+<nav id="paths" aria-label="Paths through the forest">
+  <a href="../minecraft.html">minecraft server</a>
+  <a href="../xtra/portfolio.pdf">portfolio</a>
+  <a href="../xtra/end%20of%202024%20cv.pdf">cv</a>
+  <a href="../howtojellyfin.html">jellyfin</a>
+  <a href="https://ai.austinmiller.net">the AI</a>
+  <a href="../old/">the old site</a>
+  <br>
+  <a href="https://github.com/austinwmille">github</a>
+  <a href="https://www.instagram.com/austinwmille/">instagram</a>
+  <a href="https://twitter.com/austinwmille">twitter</a>
+  <a href="https://www.facebook.com/profile.php?id=61550949857245">facebook</a>
+  <a href="https://discord.gg/sDSUBHH5ju">discord</a>
+  <a href="https://open.spotify.com/user/121248872">spotify</a>
+  <a href="../assets/snapcodeBitmoji.svg">snapchat</a>
+</nav>
+
+<script>
+(() => {
+  // phones held upright get their own, taller composition instead of a cropped slice of the wide one
+  const tall = innerHeight > innerWidth * 1.05;
+  const W = tall ? 900 : 1600, H = tall ? 1800 : 900;
+  // place(x, y, s, ax, ay): draw an object that was designed around (ax, ay) at (x, y), scaled by s
+  const place = (x, y, s, ax, ay) => `translate(${x} ${y}) scale(${s}) translate(${-ax} ${-ay})`;
+  const L = tall ? {
+    stars: 700, moon: [690, 330], clouds: [[600, 345, 150, 12], [760, 312, 100, 9], [220, 170, 220, 14]],
+    far: 730, farN: 26, midfar: 840, midfarN: 18, mid: 1050, midN: 11, near: 1352, nearN: 7, fg: 1722,
+    fogs: [[36, 14], [43, 15], [55, 16], [83, 18]],
+    excl: { CABIN: [215, 455], EYES: [530, 670], SIGN: [140, 370], GRAVE: [440, 560], TV: [650, 795] },
+    at: { cabin: place(335, 1050, 1.25, 500, 704), eyes: place(600, 990, 1.2, 1075, 642), sign: place(255, 1352, 1.35, 345, 790),
+          grave: place(500, 1356, 1.35, 1032, 795), tv: place(720, 1352, 1.35, 1226, 788) },
+    wisp: i => [165 + i * 95, i % 2 ? 1650 : 1585], wispLabel: 34,
+  } : {
+    stars: 560, moon: [1235, 270], clouds: [[1180, 283, 130, 11], [1300, 255, 90, 8], [420, 120, 260, 14]],
+    far: 610, farN: 46, midfar: 650, midfarN: 30, mid: 700, midN: 17, near: 785, nearN: 10, fg: 872,
+    fogs: [[50, 22], [56, 24], [64, 22], [80, 26]],
+    excl: { CABIN: [555, 725], EYES: [1025, 1125], SIGN: [350, 530], GRAVE: [1040, 1135], TV: [1150, 1275] },
+    at: { cabin: 'translate(140 0)', eyes: '', sign: 'translate(95 0)', grave: 'translate(55 0)', tv: 'translate(-15 0)' },
+    wisp: i => [600 + i * 70, i % 2 ? 842 : 808], wispLabel: 25,
+  };
+
+  // ---- the stuff that matters: where things link to ----
+  const SOCIALS = [
+    ['github',    'https://github.com/austinwmille'],
+    ['instagram', 'https://www.instagram.com/austinwmille/'],
+    ['twitter',   'https://twitter.com/austinwmille'],
+    ['facebook',  'https://www.facebook.com/profile.php?id=61550949857245'],
+    ['discord',   'https://discord.gg/sDSUBHH5ju'],
+    ['spotify',   'https://open.spotify.com/user/121248872'],
+    ['snapchat',  '../assets/snapcodeBitmoji.svg'],
+  ];
+  const WHISPERS = [
+    'Astrophysicist technically!', 'Runs on beer and cats!', 'string theory is wack fr',
+    'read stars not horoscopes', '404 time not found', 'only 59 warnings and 19 errors!',
+    'bruh.', 'death to the bourgeoisie!', 'power to the proletariat!', "it's giving 'guillotine'",
+    'Objectively cooler than you', '1/2 powered by AI!', 'hacker, sort of', 'Your minecraft boss!',
+    'In love <3', 'Happy Chrimbus!', 'may death come swiftly for us all', 'see you space cowboy',
+    'do not follow the lights', 'the fog is mostly harmless',
+  ];
+
+  // ---- seeded randomness, so the forest is the same forest every visit ----
+  let seed = 20191126;
+  const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+                    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const rr = (a, b) => a + R() * (b - a);
+  const f = n => n.toFixed(1);
+
+  // ---- tree generators ----
+  function pine(x, base, h, w) {
+    const n = Math.round(rr(6, 10)), L = [], Rt = [], dy = h / n;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, y = base - h * t * 0.92;
+      const wl = w * (1 - t) * rr(.8, 1.15), wr = w * (1 - t) * rr(.8, 1.15);
+      L.push([x - wl, y], [x - wl * rr(.2, .4), y - dy * rr(.45, .7)]);
+      Rt.push([x + wr, y], [x + wr * rr(.2, .4), y - dy * rr(.45, .7)]);
+    }
+    const pts = [[x - w * .07, base + 60], ...L, [x + rr(-3, 3), base - h], ...Rt.reverse(), [x + w * .07, base + 60]];
+    return 'M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z';
+  }
+  function deadTree(x, base, h, color) {
+    let s = '';
+    (function br(x, y, len, ang, wd, dep) {
+      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+      const mx = (x + x2) / 2 + rr(-len * .12, len * .12), my = (y + y2) / 2;
+      s += `<path d="M${f(x)} ${f(y)}Q${f(mx)} ${f(my)} ${f(x2)} ${f(y2)}" stroke-width="${f(wd)}"/>`;
+      if (dep <= 0) return;
+      const n = R() < .3 ? 3 : 2;
+      for (let k = 0; k < n; k++)
+        br(x2, y2, len * rr(.6, .78), ang + rr(-.75, .75) + (-Math.PI / 2 - ang) * .15, Math.max(wd * .62, 1), dep - 1);
+    })(x, base + 30, h * .32, -Math.PI / 2 + rr(-.08, .08), h * .045, 6);
+    return `<g stroke="${color}" stroke-linecap="round" fill="none">${s}</g>`;
+  }
+  function ground(base, color, amp = 10) {
+    let d = `M-60 ${H + 60}L-60 ${base}`;
+    for (let x = -60; x <= W + 60; x += 80) d += `L${x} ${f(base + rr(-amp, amp))}`;
+    return `<path d="${d}L${W + 60} ${H + 60}Z" fill="${color}"/>`;
+  }
+  function treeRow({ base, color, count, h, w, dead = 0, excl = [] }) {
+    let out = '';
+    const step = (W + 240) / count;
+    for (let i = 0; i < count; i++) {
+      const x = -120 + step * (i + rr(.1, .9)), hh = rr(...h), ww = rr(...w), isDead = R() < dead;
+      const reach = isDead ? hh * .25 : ww;
+      if (excl.some(([a, b]) => x + reach > a && x - reach < b)) continue;
+      out += isDead ? deadTree(x, base, hh, color) : `<path d="${pine(x, base + rr(-4, 4), hh, ww)}" fill="${color}"/>`;
+    }
+    return out;
+  }
+
+  // ---- assembling the scene, back to front ----
+  const scene = document.getElementById('scene');
+  const movers = [];
+  function layer(depth, inner) {
+    const d = document.createElement('div');
+    d.className = 'layer';
+    d.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    scene.appendChild(d); movers.push([d, depth]); return d;
+  }
+  function fog(depth, top, h, op, dur, bp) {
+    const d = document.createElement('div');
+    d.className = 'fog';
+    d.style.cssText = `--top:${top}%;--h:${h}%;--op:${op};--dur:${dur}s;--bp:${bp}px`;
+    d.innerHTML = '<i></i>';
+    scene.appendChild(d); movers.push([d, depth]);
+  }
+
+  // where clickable things stand, so trees in front of them leave a gap
+  const { CABIN, EYES, SIGN, GRAVE, TV } = L.excl;
+
+  // sky
+  let stars = '';
+  for (let i = 0; i < 160; i++) {
+    const cls = R() < .25 ? ' class="tw"' : '';
+    stars += `<circle${cls} cx="${f(rr(0, W))}" cy="${f(Math.pow(R(), 1.7) * L.stars)}" r="${f(rr(.4, 1.3))}" fill="#dfe8ee" opacity="${f(rr(.15, .75))}" style="animation-delay:${f(-rr(0, 5))}s"/>`;
+  }
+  layer(.02, `
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#020304"/><stop offset=".55" stop-color="#0a1115"/><stop offset=".75" stop-color="#18232a"/><stop offset="1" stop-color="#1d2930"/>
+      </linearGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#c9d6d8" stop-opacity=".35"/><stop offset=".3" stop-color="#9fb2b8" stop-opacity=".12"/><stop offset="1" stop-color="#9fb2b8" stop-opacity="0"/></radialGradient>
+      <filter id="cloudblur"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#sky)"/>
+    ${stars}
+    <g transform="translate(${L.moon[0] - 1235} ${L.moon[1] - 270})">
+      <circle cx="1235" cy="270" r="190" fill="url(#halo)"/>
+      <circle cx="1235" cy="270" r="33" fill="#d3dbd8"/>
+      <circle cx="1246" cy="263" r="7" fill="#bfc9c6" opacity=".5"/><circle cx="1224" cy="281" r="5" fill="#bfc9c6" opacity=".45"/>
+    </g>
+    <g filter="url(#cloudblur)" fill="#0b1216" opacity=".75">
+      ${L.clouds.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('')}
+    </g>`);
+
+  // far trees
+  layer(.06, treeRow({ base: L.far, color: '#25303a', count: L.farN, h: [90, 170], w: [20, 36] }) + ground(L.far + 2, '#25303a', 6));
+  fog(.08, ...L.fogs[0], .5, 190, 0);
+
+  // middle-far trees
+  layer(.11, treeRow({ base: L.midfar, color: '#18222a', count: L.midfarN, h: [150, 270], w: [28, 48], dead: .08 }) + ground(L.midfar + 2, '#18222a', 8));
+  fog(.13, ...L.fogs[1], .42, 150, 300);
+
+  // middle trees: the cabin and the eyes live here
+  layer(.18, `
+    <defs><radialGradient id="warm"><stop offset="0" stop-color="#ffb35c" stop-opacity=".85"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient></defs>
+    ${treeRow({ base: L.mid, color: '#10171c', count: L.midN, h: [240, 390], w: [40, 64], dead: .15, excl: [CABIN, EYES] })}
+    ${ground(L.mid + 2, '#10171c', 6)}
+    <g transform="${L.at.cabin}"><a class="hot" href="../minecraft.html" aria-label="Minecraft server">
+      <circle class="flicker" cx="477" cy="668" r="85" fill="url(#warm)" opacity=".4"/>
+      <g class="smoke"><circle cx="532" cy="596" r="6" style="animation-delay:0s"/><circle cx="532" cy="596" r="6" style="animation-delay:-2.3s"/><circle cx="532" cy="596" r="6" style="animation-delay:-4.6s"/></g>
+      <rect x="526" y="604" width="12" height="30" fill="#10171c"/>
+      <path d="M430 650L500 600L570 650Z" fill="#10171c"/>
+      <rect x="444" y="644" width="112" height="60" fill="#10171c"/>
+      <rect class="flicker" x="465" y="658" width="24" height="20" fill="#ffb35c"/>
+      <path d="M477 658V678M465 668H489" stroke="#10171c" stroke-width="2.5"/>
+      <rect x="512" y="666" width="18" height="38" fill="#0b1014"/>
+      <text class="label" x="500" y="582">minecraft server</text>
+    </a></g>
+    <g transform="${L.at.eyes}"><a class="hot" href="https://ai.austinmiller.net" aria-label="the AI, at ai.austinmiller.net">
+      <rect x="1035" y="608" width="80" height="66" fill="transparent"/>
+      <g id="eyes"><ellipse class="eyes" cx="1064" cy="642" rx="4.6" ry="2.7"/><ellipse class="eyes" cx="1086" cy="642" rx="4.6" ry="2.7"/></g>
+      <text class="label" x="1075" y="598">the AI (it's watching)</text>
+    </a></g>`);
+  fog(.2, ...L.fogs[2], .45, 115, 120);
+
+  // near trees: the signpost, the grave and the television
+  const C4 = '#0a0f12', STONE = '#1a2227';
+  layer(.3, `
+    <defs>
+      <radialGradient id="blue"><stop offset="0" stop-color="#8fc3e6" stop-opacity=".7"/><stop offset="1" stop-color="#8fc3e6" stop-opacity="0"/></radialGradient>
+      <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#05080a"/></pattern>
+    </defs>
+    ${treeRow({ base: L.near, color: C4, count: L.nearN, h: [400, 580], w: [55, 85], dead: .3, excl: [CABIN, EYES, SIGN, GRAVE, TV] })}
+    ${ground(L.near + 2, C4, 5)}
+
+    <g transform="${L.at.sign}"><g transform="rotate(-3 345 790)">
+      <rect x="340" y="616" width="11" height="176" fill="${C4}"/>
+      <a class="hot" href="../xtra/portfolio.pdf" aria-label="Portfolio (PDF)">
+        <path d="M352 633L352 661L282 661L265 647L282 633Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
+        <text class="carve" x="311" y="653">portfolio</text>
+        <text class="label" x="300" y="620">portfolio</text>
+      </a>
+      <a class="hot" href="../xtra/end%20of%202024%20cv.pdf" aria-label="CV (PDF)">
+        <path d="M339 677L339 703L406 703L423 690L406 677Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
+        <text class="carve" x="379" y="696">cv</text>
+        <text class="label" x="395" y="732">cv</text>
+      </a>
+    </g>
+</g>
+    <g transform="${L.at.grave}"><a class="hot" href="../old/" aria-label="the old site">
+      <g transform="rotate(-5 1032 790)">
+        <path d="M1002 795V738Q1002 708 1032 708Q1062 708 1062 738V795Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
+        <text class="carve" x="1032" y="747" style="font-size:21px">RIP</text>
+        <text class="carve" x="1032" y="767" style="font-size:12px">2019–2026</text>
+      </g>
+      <text class="label" x="1032" y="690">the old site (RIP)</text>
+    </a></g>
+
+    <g transform="${L.at.tv}"><a class="hot" href="../howtojellyfin.html" aria-label="Jellyfin">
+      <circle class="screen" cx="1226" cy="748" r="95" fill="url(#blue)" opacity=".45"/>
+      <g transform="rotate(4 1226 788)">
+        <path d="M1226 716L1199 680M1226 716L1256 676" stroke="${C4}" stroke-width="2.5"/>
+        <rect x="1180" y="714" width="92" height="68" rx="8" fill="#141a1e" stroke="${C4}" stroke-width="2"/>
+        <rect class="screen" x="1191" y="723" width="60" height="50" rx="9" fill="#8fc3e6"/>
+        <rect x="1191" y="723" width="60" height="50" rx="9" fill="url(#scan)" opacity=".45"/>
+        <circle cx="1262" cy="734" r="3" fill="${C4}"/><circle cx="1262" cy="748" r="3" fill="${C4}"/>
+        <path d="M1192 781L1187 794M1260 781L1265 794" stroke="${C4}" stroke-width="4"/>
+      </g>
+      <text class="label" x="1226" y="650">jellyfin</text>
+    </a></g>`);
+
+  // fireflies sit between the near trees and the foreground
+  const flies = document.createElement('canvas');
+  flies.id = 'flies';
+  scene.appendChild(flies); movers.push([flies, .36]);
+
+  // foreground: big trunks, grass, and the will-o'-wisps (socials)
+  let grass = '';
+  for (let x = -40; x < W + 40; x += rr(5, 11)) {
+    const hgt = rr(12, 42), lean = rr(-14, 14);
+    const gy = L.fg + 6;
+    grass += `M${f(x)} ${gy}Q${f(x + lean * .4)} ${f(gy - hgt * .6)} ${f(x + lean)} ${f(gy - hgt)}`;
+  }
+  let wisps = '';
+  SOCIALS.forEach(([name, href], i) => {
+    const [x, y] = L.wisp(i);
+    wisps += `<a class="hot wisp" href="${href}" aria-label="${name}" style="animation-delay:${f(-i * 1.7)}s">
+      <circle cx="${x}" cy="${y}" r="22" fill="url(#wispg)"/>
+      <circle cx="${x}" cy="${y}" r="4.2" fill="#eaf6ff"/>
+      <text class="label" x="${x}" y="${y - L.wispLabel - 4}" style="font-size:${L.wispLabel}px">${name}</text></a>`;
+  });
+  layer(.48, `
+    <defs><radialGradient id="wispg"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".6"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></radialGradient></defs>
+    ${ground(L.fg, '#030405', 4)}
+    <path d="${grass}" stroke="#030405" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M-40 -20L${tall ? 40 : 92} -20Q${tall ? 30 : 70} ${H * .42} ${tall ? 52 : 104} ${H + 20}L-40 ${H + 20}Z" fill="#020303"/>
+    <path d="M${W + 40} -20L${W - (tall ? 40 : 100)} -20Q${W - (tall ? 28 : 72)} ${H * .47} ${W - (tall ? 54 : 114)} ${H + 20}L${W + 40} ${H + 20}Z" fill="#020303"/>
+    ${wisps}`);
+  fog(.5, ...L.fogs[3], .32, 85, 500);
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touch = matchMedia('(hover: none)').matches;
+  const eyes = document.getElementById('eyes');
+  const lantern = document.getElementById('lantern');
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    tx = (e.clientX / innerWidth - .5) * 2;
+    ty = (e.clientY / innerHeight - .5) * 2;
+    lantern.style.setProperty('--mx', e.clientX + 'px');
+    lantern.style.setProperty('--my', e.clientY + 'px');
+  });
+
+  // fireflies
+  const ctx = flies.getContext('2d');
+  let fw, fh, dpr;
+  const bugs = Array.from({ length: 34 }, () => ({ x: Math.random(), y: .45 + Math.random() * .5, a: Math.random() * 6.28,
+                                                   p: Math.random() * 6.28, s: .6 + Math.random() }));
+  function sizeFlies() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    fw = flies.clientWidth; fh = flies.clientHeight;
+    flies.width = fw * dpr; flies.height = fh * dpr;
+  }
+  sizeFlies();
+  addEventListener('resize', () => { if ((innerHeight > innerWidth * 1.05) !== tall) location.reload(); else sizeFlies(); });
+
+  function drawFlies(t) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, fw, fh);
+    for (const b of bugs) {
+      if (!reduce) {
+        b.a += (Math.random() - .5) * .25;
+        b.x += Math.cos(b.a) * .00025 * b.s; b.y += Math.sin(b.a) * .00018 * b.s;
+        if (b.x < 0) b.x += 1; if (b.x > 1) b.x -= 1;
+        if (b.y < .4) b.a = Math.PI / 2; if (b.y > .97) b.a = -Math.PI / 2;
+      }
+      const glow = Math.max(0, Math.sin(t / 900 * b.s + b.p));
+      if (glow < .05) continue;
+      const x = b.x * fw, y = b.y * fh, r = 1.1 + glow * 1.4;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r * 6);
+      g.addColorStop(0, `rgba(222,255,170,${.85 * glow})`);
+      g.addColorStop(.25, `rgba(200,240,140,${.25 * glow})`);
+      g.addColorStop(1, 'rgba(200,240,140,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r * 6, 0, 6.29); ctx.fill();
+    }
+  }
+
+  function frame(t) {
+    if (touch) { tx = Math.sin(t / 7000) * .6; ty = Math.sin(t / 11000) * .3; }
+    cx += (tx - cx) * .045; cy += (ty - cy) * .045;
+    for (const [el, d] of movers) el.style.transform = `translate3d(${f(-cx * d * 90)}px, ${f(-cy * d * 32)}px, 0)`;
+    // the eyes look toward you
+    eyes.setAttribute('transform', `translate(${f(cx * 3)} ${f(cy * 1.5)})`);
+    drawFlies(t);
+    requestAnimationFrame(frame);
+  }
+  if (reduce) drawFlies(1000); else requestAnimationFrame(frame);
+
+  // ---- labels: shown briefly at first, on touch screens always, and when you're lost ----
+  const lost = document.getElementById('lost');
+  let pinned = touch;
+  if (!touch) setTimeout(() => { if (!pinned) document.body.classList.remove('reveal'); }, 4500);
+  lost.addEventListener('click', () => {
+    pinned = !pinned;
+    document.body.classList.toggle('reveal', pinned);
+    lost.setAttribute('aria-pressed', pinned);
+    lost.textContent = pinned ? 'found.' : 'lost?';
+  });
+
+  // ---- whispers ----
+  const whisper = document.getElementById('whisper');
+  let last = -1;
+  function whisperNext() {
+    let i; do { i = Math.floor(Math.random() * WHISPERS.length); } while (i === last);
+    last = i;
+    whisper.style.opacity = 0;
+    setTimeout(() => { whisper.textContent = WHISPERS[i]; whisper.style.opacity = 1; }, reduce ? 0 : 1500);
+  }
+  whisperNext();
+  if (!reduce) setInterval(whisperNext, 9000);
+})();
+</script>
+</body>
+</html>

@@ -12,22 +12,24 @@ To preview locally, serve the repo root with any static server, e.g. `python -m 
 
 The site was rewritten in Nov 2026. The new site lives at the repo root; the entire pre-2026 site was moved, unchanged, into `old/` (still served at `/old/`).
 
-- `index.html`: the homepage, a self-contained parallax "foggy forest" (inline CSS and JS, no images). The scene is generated at load by JS as stacked SVG layers (`layer(depth, svg)`) with fog bands (`fog(...)`) between them. A seeded RNG keeps the trees the same on every visit, so changing the seed or the number of `R()` calls reshuffles the whole forest. Mouse movement translates each layer by its depth; on touch screens the scene drifts on its own and labels stay visible. There are two compositions, picked at load by the `L` layout table. Wide screens use a 1600×900 viewBox; keep clickable things roughly within x 350–1300. Portrait screens (phones) use 900×1800 with the forest stacked by depth; keep things within about x 140–790, because layers are oversized by 6% for parallax and get cropped. Both use `xMidYMax slice`. Rotating across the two layouts reloads the page. Hotspots are drawn once in landscape coordinates and moved per layout with `L.at` transforms (`place(...)`), so check both layouts after moving anything.
-  - Clickable things are `<a class="hot">` elements inside the layers: cabin → `minecraft.html`, signpost → portfolio and CV PDFs, eyes → `ai.austinmiller.net`, gravestone → `old/`, TV → `howtojellyfin.html`, wisps → social links (the `SOCIALS` array). Trees in front of a hotspot leave a gap via the exclusion ranges (`CABIN`, `SIGN`, …), which have to be updated if a hotspot moves.
-  - The visually hidden `#paths` nav duplicates every link in plain text for screen readers. Keep it in sync with the hotspots.
+- `index.html`: the homepage, a "gravitational lens" (inline CSS and JS). The background sky (stars, a milky band, and one object per page) is painted once into an offscreen 2D canvas with a seeded RNG (`paintSky`), uploaded as a WebGL texture, and a fragment shader ray-traces every pixel through a point-mass lens at the cursor (β = θ − θ_E² θ/|θ|²), plus a black shadow and a photon ring. Without WebGL it shows the sky unlensed.
+  - Pages are entries in the `OBJECTS` array (name, catalog label, href, position as a fraction of the screen, size as a fraction of the shorter side, kind: `spiral`/`elliptical`/`quasar`/`irregular`/`remnant`). Clicking near an object opens it, and its HTML tag fades in as the lens approaches. The portfolio is the central spiral and is meant to stay the centerpiece. Socials are a plain text row (`#socials`), and `#paths` is a screen-reader list built from `OBJECTS`.
+  - `WHISPERS` is the rotating line under the title; the user curates it.
+  - Headless Firefox screenshots do not capture WebGL output (it renders black), so the lensing can't be checked that way. To preview it, temporarily copy the page, set `gl` to null, and do the same lens mapping on the CPU into the 2D canvas.
+- `lab/`: experiments. `lab/forest.html` is the previous homepage (a parallax foggy forest), kept for reference with links pointing to `../`.
 - `minecraft.html`: the Minecraft server info (address, port, console instructions, DNS), restyled to match the dark theme.
 - `howtojellyfin.html`: Jellyfin connection instructions, restyled to match (CRT-blue accent, the logo on a TV).
 - `assets/`: images used by the new pages.
 - `xtra/`: `portfolio.pdf` and the CV PDF (the user edits these; never modify them), the QR code (points to `https://austinmiller.net`), and `b35be3f7….html`, a site-verification file that must stay at that path.
 
-Pages are standalone HTML with inline styles; there are no shared CSS or JS files yet. The only external dependency is Google Fonts (Caveat).
+Pages are standalone HTML with inline styles; there are no shared CSS or JS files yet. The only external dependency is Google Fonts (Cormorant Garamond and IBM Plex Mono on the homepage, Caveat on the other pages).
 
-To check the look without a GUI: `firefox --headless --window-size=1600,900 --screenshot out.png http://localhost:8000/` (with a local server running). Also check a phone size such as `390,844`.
+To check the look without a GUI: `firefox --headless --window-size=1600,900 --screenshot out.png http://localhost:8000/` (with a local server running; see the WebGL caveat above). Also check a phone size such as `390,844`.
 
 ## Notes
 
 - `old/` is an archive. Its internal links still work (its links to `xtra/` and `howtojellyfin.html` were rewritten to `../`), but it contains broken links, orphaned pages, unused images, and a ~56 MB `emergency.pdf`. Don't spend effort polishing it.
-- Things the user cares about preserving: the portfolio PDF, the information on `minecraft.html`, and the social media URLs (listed in `index.html`'s `SOCIALS` and `#paths`).
+- Things the user cares about preserving: the portfolio PDF, the information on `minecraft.html`, and the social media URLs (listed in `index.html`'s `#socials` nav).
 - `austinmiller.net/minecraft` (extensionless) is linked externally and resolves to `minecraft.html`. Keep that path.
 
 ## USER ADDED NOTES (everything above generated by Claude)

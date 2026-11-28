@@ -4,103 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>austinmiller.net</title>
-<meta name="description" content="Austin Miller. A foggy forest with a Minecraft server, a portfolio, and something watching.">
+<meta name="description" content="Austin Miller. Move the black hole around.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #d6dde0;
-    --bg: #05070a;
-    --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
-    /* one tile of fog noise, tinted pale blue-grey; alpha comes from the noise */
-    --fog-tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='300'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.0035 0.011' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.60  0 0 0 0 0.66  0 0 0 0 0.70  2.4 0 0 0 -0.95'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+    --ink: #dfe4ea;
+    --dim: rgba(223, 228, 234, .42);
+    --faint: rgba(223, 228, 234, .26);
+    --serif: 'Cormorant Garamond', 'EB Garamond', Garamond, Georgia, serif;
+    --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
-  body { font-family: var(--hand); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #020306; color: var(--ink); }
+  body { font-family: var(--serif); cursor: crosshair; -webkit-tap-highlight-color: transparent; }
+  body.over { cursor: pointer; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
-  #scene { position: fixed; inset: 0; overflow: hidden; }
-  .layer, .fog, #flies { position: absolute; inset: -6%; will-change: transform; pointer-events: none; }
-  .layer svg { width: 100%; height: 100%; display: block; }
-  #flies { width: 112%; height: 112%; }
+  .title { position: fixed; z-index: 2; top: max(3.2vh, env(safe-area-inset-top)); left: max(4vw, 16px); margin: 0; pointer-events: none;
+           font-weight: 500; font-style: italic; font-size: clamp(1.9rem, 3.6vw, 3rem); letter-spacing: .01em; color: rgba(223, 228, 234, .8); }
+  .title span { font-family: var(--mono); font-style: normal; font-weight: 300; font-size: .32em; letter-spacing: .25em;
+                margin-left: .6em; vertical-align: .35em; color: var(--dim); }
+  #whisper { position: fixed; z-index: 2; left: max(4vw, 16px); top: calc(max(3.2vh, env(safe-area-inset-top)) + clamp(2.6rem, 4.8vw, 4rem));
+             margin: 0; font: 300 clamp(.68rem, .9vw, .8rem)/1.4 var(--mono); letter-spacing: .06em; color: var(--faint);
+             transition: opacity 1.4s; pointer-events: none; }
 
-  .fog { top: var(--top); bottom: auto; height: var(--h); opacity: var(--op); overflow: hidden;
-         -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
-                 mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
-  .fog i { position: absolute; top: 0; left: 0; height: 100%; width: 200%;
-           background: var(--fog-tex) var(--bp, 0) 0 / 50% 100% repeat-x;
-           animation: drift var(--dur) linear infinite; }
-  @keyframes drift { to { transform: translateX(-50%); } }
+  /* catalog tags next to each object */
+  .tag { position: fixed; z-index: 2; transform: translateX(-50%); text-align: center; white-space: nowrap; text-decoration: none;
+         color: var(--ink); opacity: 0; transition: opacity .35s; pointer-events: none; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+  .tag.on { pointer-events: auto; }
+  .tag em { display: block; font: italic 500 clamp(1.15rem, 1.6vw, 1.45rem)/1.1 var(--serif); }
+  .tag span { display: block; margin-top: .2em; font: 300 .66rem/1 var(--mono); letter-spacing: .18em; color: var(--dim); }
+  .tag.big em { font-size: clamp(1.5rem, 2.3vw, 2rem); }
 
-  /* the lantern: everything is a bit darker away from the cursor */
-  #lantern { position: fixed; inset: 0; pointer-events: none;
-             background: radial-gradient(circle 38vmax at var(--mx, 50%) var(--my, 65%),
-                         rgba(255, 214, 160, .045), rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .55) 100%); }
+  /* instrument readout */
+  #hud { position: fixed; z-index: 2; right: max(4vw, 16px); bottom: max(3vh, env(safe-area-inset-bottom)); margin: 0; text-align: right;
+         font: 300 .68rem/1.7 var(--mono); letter-spacing: .08em; color: var(--faint); pointer-events: none; white-space: pre; }
 
-  /* things you can click */
-  .hot { pointer-events: auto; cursor: pointer; outline: none; transition: filter .5s; }
-  .hot:hover, .hot:focus-visible { filter: brightness(1.6) drop-shadow(0 0 10px rgba(255, 232, 196, .45)); }
-  .label { font-family: var(--hand); font-size: 30px; text-anchor: middle; fill: #e8eef0;
-           paint-order: stroke; stroke: rgba(3, 5, 7, .85); stroke-width: 5px; stroke-linejoin: round;
-           opacity: 0; transition: opacity .7s; pointer-events: none; }
-  .wisp .label { font-size: 25px; }
-  .hot:hover .label, .hot:focus-visible .label { opacity: .92; transition-duration: .25s; }
-  body.reveal .label { opacity: .8; }
-  @media (hover: none) { body.reveal .label { opacity: .95; } #lost { display: none; } }
-  .carve { font-family: var(--hand); font-size: 18px; text-anchor: middle; fill: #3d4c53; pointer-events: none; }
+  #socials { position: fixed; z-index: 2; left: max(4vw, 16px); bottom: max(3vh, env(safe-area-inset-bottom)); margin: 0;
+             display: flex; flex-wrap: wrap; gap: .2rem 1rem; max-width: 55vw; font: 300 .72rem/1.6 var(--mono); letter-spacing: .08em; }
+  #socials a { color: var(--faint); text-decoration: none; transition: color .3s; }
+  #socials a:hover, #socials a:focus-visible { color: var(--ink); outline: none; }
 
-  .flicker { animation: flicker 4.3s infinite steps(1); }
-  @keyframes flicker { 0%,100% { opacity: 1 } 7% { opacity: .82 } 9% { opacity: 1 } 51% { opacity: .9 } 53% { opacity: .7 } 55% { opacity: 1 } 80% { opacity: .93 } }
-  .screen { animation: screen 2.7s infinite steps(1); }
-  @keyframes screen { 0%,100% { opacity: .85 } 13% { opacity: .55 } 15% { opacity: .9 } 40% { opacity: .7 } 62% { opacity: .95 } 64% { opacity: .4 } 66% { opacity: .85 } }
-  .eyes { fill: #dcf7a6; transform-box: fill-box; transform-origin: center; animation: blink 6.5s infinite; }
-  @keyframes blink { 0%, 44%, 48%, 100% { transform: scaleY(1) } 46% { transform: scaleY(.08) } }
-  .smoke circle { fill: #75848a; opacity: 0; transform-box: fill-box; transform-origin: center; animation: smoke 7s infinite ease-out; }
-  @keyframes smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.6) } 15% { opacity: .18 } 100% { opacity: 0; transform: translate(18px, -90px) scale(2.6) } }
-  .wisp { animation: float 6s infinite ease-in-out; }
-  @keyframes float { 0%,100% { transform: translate(0, 0) } 33% { transform: translate(3px, -9px) } 66% { transform: translate(-4px, -3px) } }
-  .tw { animation: twinkle 5s infinite ease-in-out; }
-  @keyframes twinkle { 50% { opacity: .1 } }
+  #hint { position: fixed; z-index: 2; left: 50%; bottom: 12vh; transform: translateX(-50%); margin: 0; white-space: nowrap;
+          font: 300 .72rem var(--mono); letter-spacing: .2em; color: var(--dim); transition: opacity 2s; pointer-events: none; }
 
-  /* text on top */
-  .title { position: fixed; top: max(3vh, env(safe-area-inset-top)); left: 4vw; margin: 0; z-index: 2;
-           font-weight: 400; font-size: clamp(2rem, 4.2vw, 3.4rem); color: rgba(214, 221, 224, .55);
-           text-shadow: 0 0 18px rgba(0, 0, 0, .9); pointer-events: none; }
-  .title span { font-size: .55em; opacity: .5; }
-  #whisper { position: fixed; top: calc(max(3vh, env(safe-area-inset-top)) + clamp(2.6rem, 5.4vw, 4.4rem)); left: 4.4vw;
-             margin: 0; z-index: 2; font-size: clamp(1rem, 1.6vw, 1.35rem); color: rgba(214, 221, 224, .38);
-             transition: opacity 1.5s; pointer-events: none; }
-  #lost { position: fixed; left: 4vw; bottom: max(3vh, env(safe-area-inset-bottom)); z-index: 2;
-          background: none; border: 0; padding: .3em .2em; font: inherit; font-size: 1.25rem;
-          color: rgba(214, 221, 224, .3); cursor: pointer; transition: color .4s; }
-  #lost:hover, #lost:focus-visible { color: rgba(214, 221, 224, .8); outline: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  /* plain list of every link, for screen readers */
-  #paths { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  #paths a { color: rgba(214, 221, 224, .7); text-decoration: none; margin: 0 .45em; white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
+  @media (max-width: 640px) {
+    #hud { display: none; }
+    #socials { max-width: none; right: 16px; justify-content: center; }
+    #hint { bottom: 9vh; }
   }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
-<body class="reveal">
+<body>
 
-<h1 class="title">Austin Miller<span>.net</span></h1>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<h1 class="title">Austin Miller<span>.NET</span></h1>
 <p id="whisper"></p>
+<p id="hint">move the lens</p>
+<div id="tags"></div>
+<pre id="hud" aria-hidden="true"></pre>
 
-<div id="scene"></div>
-<div id="lantern"></div>
-
-<button id="lost" type="button" aria-pressed="false">lost?</button>
-
-<nav id="paths" aria-label="Paths through the forest">
-  <a href="minecraft.html">minecraft server</a>
-  <a href="xtra/portfolio.pdf">portfolio</a>
-  <a href="xtra/end%20of%202024%20cv.pdf">cv</a>
-  <a href="howtojellyfin.html">jellyfin</a>
-  <a href="https://ai.austinmiller.net">the AI</a>
-  <a href="old/">the old site</a>
-  <br>
+<nav id="socials" aria-label="Social links">
   <a href="https://github.com/austinwmille">github</a>
   <a href="https://www.instagram.com/austinwmille/">instagram</a>
   <a href="https://twitter.com/austinwmille">twitter</a>
@@ -110,332 +79,257 @@
   <a href="assets/snapcodeBitmoji.svg">snapchat</a>
 </nav>
 
+<nav class="sr" id="paths" aria-label="Pages"></nav>
+
 <script>
 (() => {
-  // phones held upright get their own, taller composition instead of a cropped slice of the wide one
-  const tall = innerHeight > innerWidth * 1.05;
-  const W = tall ? 900 : 1600, H = tall ? 1800 : 900;
-  // place(x, y, s, ax, ay): draw an object that was designed around (ax, ay) at (x, y), scaled by s
-  const place = (x, y, s, ax, ay) => `translate(${x} ${y}) scale(${s}) translate(${-ax} ${-ay})`;
-  const L = tall ? {
-    stars: 700, moon: [690, 330], clouds: [[600, 345, 150, 12], [760, 312, 100, 9], [220, 170, 220, 14]],
-    far: 730, farN: 26, midfar: 840, midfarN: 18, mid: 1050, midN: 11, near: 1352, nearN: 7, fg: 1722,
-    fogs: [[36, 14], [43, 15], [55, 16], [83, 18]],
-    excl: { CABIN: [215, 455], EYES: [530, 670], SIGN: [140, 370], GRAVE: [440, 560], TV: [650, 795] },
-    at: { cabin: place(335, 1050, 1.25, 500, 704), eyes: place(600, 990, 1.2, 1075, 642), sign: place(255, 1352, 1.35, 345, 790),
-          grave: place(500, 1356, 1.35, 1032, 795), tv: place(720, 1352, 1.35, 1226, 788) },
-    wisp: i => [165 + i * 95, i % 2 ? 1650 : 1585], wispLabel: 34,
-  } : {
-    stars: 560, moon: [1235, 270], clouds: [[1180, 283, 130, 11], [1300, 255, 90, 8], [420, 120, 260, 14]],
-    far: 610, farN: 46, midfar: 650, midfarN: 30, mid: 700, midN: 17, near: 785, nearN: 10, fg: 872,
-    fogs: [[50, 22], [56, 24], [64, 22], [80, 26]],
-    excl: { CABIN: [555, 725], EYES: [1025, 1125], SIGN: [350, 530], GRAVE: [1040, 1135], TV: [1150, 1275] },
-    at: { cabin: 'translate(140 0)', eyes: '', sign: 'translate(95 0)', grave: 'translate(55 0)', tv: 'translate(-15 0)' },
-    wisp: i => [600 + i * 70, i % 2 ? 842 : 808], wispLabel: 25,
-  };
+  // prefix for local links (a copy of this page inside a subfolder would need '../')
+  const ROOT = '';
 
-  // ---- the stuff that matters: where things link to ----
-  const SOCIALS = [
-    ['github',    'https://github.com/austinwmille'],
-    ['instagram', 'https://www.instagram.com/austinwmille/'],
-    ['twitter',   'https://twitter.com/austinwmille'],
-    ['facebook',  'https://www.facebook.com/profile.php?id=61550949857245'],
-    ['discord',   'https://discord.gg/sDSUBHH5ju'],
-    ['spotify',   'https://open.spotify.com/user/121248872'],
-    ['snapchat',  'assets/snapcodeBitmoji.svg'],
+  // ---- the objects in the sky. x, y are fractions of the screen; r is a fraction of its shorter side ----
+  const OBJECTS = [
+    { name: 'portfolio',        cat: 'AM 1 · SPIRAL',      href: 'xtra/portfolio.pdf',             x: .50, y: .48, r: .085, kind: 'spiral', big: true, angle: -.55, tilt: .55 },
+    { name: 'cv',               cat: 'AM 1b · COMPANION',  href: 'xtra/end%20of%202024%20cv.pdf',  x: .60, y: .37, r: .024, kind: 'elliptical' },
+    { name: 'the AI',           cat: 'QSO J1337 · QUASAR', href: 'https://ai.austinmiller.net',    x: .80, y: .26, r: .03,  kind: 'quasar' },
+    { name: 'jellyfin',         cat: 'AM 3 · BARRED?',     href: 'howtojellyfin.html',             x: .79, y: .71, r: .042, kind: 'spiral', angle: 1.1, tilt: .32, cool: true },
+    { name: 'minecraft server', cat: 'AM 4 · IRREGULAR',   href: 'minecraft.html',                 x: .21, y: .74, r: .03,  kind: 'irregular' },
+    { name: 'the old site',     cat: 'SNR 2019–2026',      href: 'old/',                           x: .18, y: .29, r: .042, kind: 'remnant' },
   ];
+  for (const o of OBJECTS) if (!/^https?:/.test(o.href)) o.href = ROOT + o.href;
+
   const WHISPERS = [
-    'Astrophysicist technically!', 'Runs on beer and cats!', 'string theory is wack fr',
-    'read stars not horoscopes', '404 time not found', 'only 59 warnings and 19 errors!',
-    'bruh.', 'death to the bourgeoisie!', 'power to the proletariat!', "it's giving 'guillotine'",
-    'Objectively cooler than you', '1/2 powered by AI!', 'hacker, sort of', 'Your minecraft boss!',
-    'In love <3', 'Happy Chrimbus!', 'may death come swiftly for us all', 'see you space cowboy',
-    'do not follow the lights', 'the fog is mostly harmless',
+    'astrophysicist, technically', 'read stars not horoscopes', 'string theory is wack fr', '404 time not found',
+    'only 59 warnings and 19 errors!', 'runs on beer and cats', 'may death come swiftly for us all', 'see you space cowboy',
+    'light bends; so can deadlines', 'surface brightness is conserved. i am not', 'objectively cooler than you',
   ];
 
-  // ---- seeded randomness, so the forest is the same forest every visit ----
-  let seed = 20191126;
+  // ---- seeded randomness: the same sky every visit ----
+  let seed = 4242;
   const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
                     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const rr = (a, b) => a + R() * (b - a);
-  const f = n => n.toFixed(1);
+  const gauss = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.2832 * R());
 
-  // ---- tree generators ----
-  function pine(x, base, h, w) {
-    const n = Math.round(rr(6, 10)), L = [], Rt = [], dy = h / n;
-    for (let i = 0; i < n; i++) {
-      const t = i / n, y = base - h * t * 0.92;
-      const wl = w * (1 - t) * rr(.8, 1.15), wr = w * (1 - t) * rr(.8, 1.15);
-      L.push([x - wl, y], [x - wl * rr(.2, .4), y - dy * rr(.45, .7)]);
-      Rt.push([x + wr, y], [x + wr * rr(.2, .4), y - dy * rr(.45, .7)]);
-    }
-    const pts = [[x - w * .07, base + 60], ...L, [x + rr(-3, 3), base - h], ...Rt.reverse(), [x + w * .07, base + 60]];
-    return 'M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z';
-  }
-  function deadTree(x, base, h, color) {
-    let s = '';
-    (function br(x, y, len, ang, wd, dep) {
-      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-      const mx = (x + x2) / 2 + rr(-len * .12, len * .12), my = (y + y2) / 2;
-      s += `<path d="M${f(x)} ${f(y)}Q${f(mx)} ${f(my)} ${f(x2)} ${f(y2)}" stroke-width="${f(wd)}"/>`;
-      if (dep <= 0) return;
-      const n = R() < .3 ? 3 : 2;
-      for (let k = 0; k < n; k++)
-        br(x2, y2, len * rr(.6, .78), ang + rr(-.75, .75) + (-Math.PI / 2 - ang) * .15, Math.max(wd * .62, 1), dep - 1);
-    })(x, base + 30, h * .32, -Math.PI / 2 + rr(-.08, .08), h * .045, 6);
-    return `<g stroke="${color}" stroke-linecap="round" fill="none">${s}</g>`;
-  }
-  function ground(base, color, amp = 10) {
-    let d = `M-60 ${H + 60}L-60 ${base}`;
-    for (let x = -60; x <= W + 60; x += 80) d += `L${x} ${f(base + rr(-amp, amp))}`;
-    return `<path d="${d}L${W + 60} ${H + 60}Z" fill="${color}"/>`;
-  }
-  function treeRow({ base, color, count, h, w, dead = 0, excl = [] }) {
-    let out = '';
-    const step = (W + 240) / count;
-    for (let i = 0; i < count; i++) {
-      const x = -120 + step * (i + rr(.1, .9)), hh = rr(...h), ww = rr(...w), isDead = R() < dead;
-      const reach = isDead ? hh * .25 : ww;
-      if (excl.some(([a, b]) => x + reach > a && x - reach < b)) continue;
-      out += isDead ? deadTree(x, base, hh, color) : `<path d="${pine(x, base + rr(-4, 4), hh, ww)}" fill="${color}"/>`;
-    }
-    return out;
-  }
-
-  // ---- assembling the scene, back to front ----
-  const scene = document.getElementById('scene');
-  const movers = [];
-  function layer(depth, inner) {
-    const d = document.createElement('div');
-    d.className = 'layer';
-    d.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
-    scene.appendChild(d); movers.push([d, depth]); return d;
-  }
-  function fog(depth, top, h, op, dur, bp) {
-    const d = document.createElement('div');
-    d.className = 'fog';
-    d.style.cssText = `--top:${top}%;--h:${h}%;--op:${op};--dur:${dur}s;--bp:${bp}px`;
-    d.innerHTML = '<i></i>';
-    scene.appendChild(d); movers.push([d, depth]);
-  }
-
-  // where clickable things stand, so trees in front of them leave a gap
-  const { CABIN, EYES, SIGN, GRAVE, TV } = L.excl;
-
-  // sky
-  let stars = '';
-  for (let i = 0; i < 160; i++) {
-    const cls = R() < .25 ? ' class="tw"' : '';
-    stars += `<circle${cls} cx="${f(rr(0, W))}" cy="${f(Math.pow(R(), 1.7) * L.stars)}" r="${f(rr(.4, 1.3))}" fill="#dfe8ee" opacity="${f(rr(.15, .75))}" style="animation-delay:${f(-rr(0, 5))}s"/>`;
-  }
-  layer(.02, `
-    <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#020304"/><stop offset=".55" stop-color="#0a1115"/><stop offset=".75" stop-color="#18232a"/><stop offset="1" stop-color="#1d2930"/>
-      </linearGradient>
-      <radialGradient id="halo"><stop offset="0" stop-color="#c9d6d8" stop-opacity=".35"/><stop offset=".3" stop-color="#9fb2b8" stop-opacity=".12"/><stop offset="1" stop-color="#9fb2b8" stop-opacity="0"/></radialGradient>
-      <filter id="cloudblur"><feGaussianBlur stdDeviation="9"/></filter>
-    </defs>
-    <rect width="${W}" height="${H}" fill="url(#sky)"/>
-    ${stars}
-    <g transform="translate(${L.moon[0] - 1235} ${L.moon[1] - 270})">
-      <circle cx="1235" cy="270" r="190" fill="url(#halo)"/>
-      <circle cx="1235" cy="270" r="33" fill="#d3dbd8"/>
-      <circle cx="1246" cy="263" r="7" fill="#bfc9c6" opacity=".5"/><circle cx="1224" cy="281" r="5" fill="#bfc9c6" opacity=".45"/>
-    </g>
-    <g filter="url(#cloudblur)" fill="#0b1216" opacity=".75">
-      ${L.clouds.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('')}
-    </g>`);
-
-  // far trees
-  layer(.06, treeRow({ base: L.far, color: '#25303a', count: L.farN, h: [90, 170], w: [20, 36] }) + ground(L.far + 2, '#25303a', 6));
-  fog(.08, ...L.fogs[0], .5, 190, 0);
-
-  // middle-far trees
-  layer(.11, treeRow({ base: L.midfar, color: '#18222a', count: L.midfarN, h: [150, 270], w: [28, 48], dead: .08 }) + ground(L.midfar + 2, '#18222a', 8));
-  fog(.13, ...L.fogs[1], .42, 150, 300);
-
-  // middle trees: the cabin and the eyes live here
-  layer(.18, `
-    <defs><radialGradient id="warm"><stop offset="0" stop-color="#ffb35c" stop-opacity=".85"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient></defs>
-    ${treeRow({ base: L.mid, color: '#10171c', count: L.midN, h: [240, 390], w: [40, 64], dead: .15, excl: [CABIN, EYES] })}
-    ${ground(L.mid + 2, '#10171c', 6)}
-    <g transform="${L.at.cabin}"><a class="hot" href="minecraft.html" aria-label="Minecraft server">
-      <circle class="flicker" cx="477" cy="668" r="85" fill="url(#warm)" opacity=".4"/>
-      <g class="smoke"><circle cx="532" cy="596" r="6" style="animation-delay:0s"/><circle cx="532" cy="596" r="6" style="animation-delay:-2.3s"/><circle cx="532" cy="596" r="6" style="animation-delay:-4.6s"/></g>
-      <rect x="526" y="604" width="12" height="30" fill="#10171c"/>
-      <path d="M430 650L500 600L570 650Z" fill="#10171c"/>
-      <rect x="444" y="644" width="112" height="60" fill="#10171c"/>
-      <rect class="flicker" x="465" y="658" width="24" height="20" fill="#ffb35c"/>
-      <path d="M477 658V678M465 668H489" stroke="#10171c" stroke-width="2.5"/>
-      <rect x="512" y="666" width="18" height="38" fill="#0b1014"/>
-      <text class="label" x="500" y="582">minecraft server</text>
-    </a></g>
-    <g transform="${L.at.eyes}"><a class="hot" href="https://ai.austinmiller.net" aria-label="the AI, at ai.austinmiller.net">
-      <rect x="1035" y="608" width="80" height="66" fill="transparent"/>
-      <g id="eyes"><ellipse class="eyes" cx="1064" cy="642" rx="4.6" ry="2.7"/><ellipse class="eyes" cx="1086" cy="642" rx="4.6" ry="2.7"/></g>
-      <text class="label" x="1075" y="598">the AI (it's watching)</text>
-    </a></g>`);
-  fog(.2, ...L.fogs[2], .45, 115, 120);
-
-  // near trees: the signpost, the grave and the television
-  const C4 = '#0a0f12', STONE = '#1a2227';
-  layer(.3, `
-    <defs>
-      <radialGradient id="blue"><stop offset="0" stop-color="#8fc3e6" stop-opacity=".7"/><stop offset="1" stop-color="#8fc3e6" stop-opacity="0"/></radialGradient>
-      <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#05080a"/></pattern>
-    </defs>
-    ${treeRow({ base: L.near, color: C4, count: L.nearN, h: [400, 580], w: [55, 85], dead: .3, excl: [CABIN, EYES, SIGN, GRAVE, TV] })}
-    ${ground(L.near + 2, C4, 5)}
-
-    <g transform="${L.at.sign}"><g transform="rotate(-3 345 790)">
-      <rect x="340" y="616" width="11" height="176" fill="${C4}"/>
-      <a class="hot" href="xtra/portfolio.pdf" aria-label="Portfolio (PDF)">
-        <path d="M352 633L352 661L282 661L265 647L282 633Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
-        <text class="carve" x="311" y="653">portfolio</text>
-        <text class="label" x="300" y="620">portfolio</text>
-      </a>
-      <a class="hot" href="xtra/end%20of%202024%20cv.pdf" aria-label="CV (PDF)">
-        <path d="M339 677L339 703L406 703L423 690L406 677Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
-        <text class="carve" x="379" y="696">cv</text>
-        <text class="label" x="395" y="732">cv</text>
-      </a>
-    </g>
-</g>
-    <g transform="${L.at.grave}"><a class="hot" href="old/" aria-label="the old site">
-      <g transform="rotate(-5 1032 790)">
-        <path d="M1002 795V738Q1002 708 1032 708Q1062 708 1062 738V795Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
-        <text class="carve" x="1032" y="747" style="font-size:21px">RIP</text>
-        <text class="carve" x="1032" y="767" style="font-size:12px">2019–2026</text>
-      </g>
-      <text class="label" x="1032" y="690">the old site (RIP)</text>
-    </a></g>
-
-    <g transform="${L.at.tv}"><a class="hot" href="howtojellyfin.html" aria-label="Jellyfin">
-      <circle class="screen" cx="1226" cy="748" r="95" fill="url(#blue)" opacity=".45"/>
-      <g transform="rotate(4 1226 788)">
-        <path d="M1226 716L1199 680M1226 716L1256 676" stroke="${C4}" stroke-width="2.5"/>
-        <rect x="1180" y="714" width="92" height="68" rx="8" fill="#141a1e" stroke="${C4}" stroke-width="2"/>
-        <rect class="screen" x="1191" y="723" width="60" height="50" rx="9" fill="#8fc3e6"/>
-        <rect x="1191" y="723" width="60" height="50" rx="9" fill="url(#scan)" opacity=".45"/>
-        <circle cx="1262" cy="734" r="3" fill="${C4}"/><circle cx="1262" cy="748" r="3" fill="${C4}"/>
-        <path d="M1192 781L1187 794M1260 781L1265 794" stroke="${C4}" stroke-width="4"/>
-      </g>
-      <text class="label" x="1226" y="650">jellyfin</text>
-    </a></g>`);
-
-  // fireflies sit between the near trees and the foreground
-  const flies = document.createElement('canvas');
-  flies.id = 'flies';
-  scene.appendChild(flies); movers.push([flies, .36]);
-
-  // foreground: big trunks, grass, and the will-o'-wisps (socials)
-  let grass = '';
-  for (let x = -40; x < W + 40; x += rr(5, 11)) {
-    const hgt = rr(12, 42), lean = rr(-14, 14);
-    const gy = L.fg + 6;
-    grass += `M${f(x)} ${gy}Q${f(x + lean * .4)} ${f(gy - hgt * .6)} ${f(x + lean)} ${f(gy - hgt)}`;
-  }
-  let wisps = '';
-  SOCIALS.forEach(([name, href], i) => {
-    const [x, y] = L.wisp(i);
-    wisps += `<a class="hot wisp" href="${href}" aria-label="${name}" style="animation-delay:${f(-i * 1.7)}s">
-      <circle cx="${x}" cy="${y}" r="22" fill="url(#wispg)"/>
-      <circle cx="${x}" cy="${y}" r="4.2" fill="#eaf6ff"/>
-      <text class="label" x="${x}" y="${y - L.wispLabel - 4}" style="font-size:${L.wispLabel}px">${name}</text></a>`;
-  });
-  layer(.48, `
-    <defs><radialGradient id="wispg"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".6"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></radialGradient></defs>
-    ${ground(L.fg, '#030405', 4)}
-    <path d="${grass}" stroke="#030405" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    <path d="M-40 -20L${tall ? 40 : 92} -20Q${tall ? 30 : 70} ${H * .42} ${tall ? 52 : 104} ${H + 20}L-40 ${H + 20}Z" fill="#020303"/>
-    <path d="M${W + 40} -20L${W - (tall ? 40 : 100)} -20Q${W - (tall ? 28 : 72)} ${H * .47} ${W - (tall ? 54 : 114)} ${H + 20}L${W + 40} ${H + 20}Z" fill="#020303"/>
-    ${wisps}`);
-  fog(.5, ...L.fogs[3], .32, 85, 500);
-
-  // ---- motion ----
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canvas = document.getElementById('sky');
   const touch = matchMedia('(hover: none)').matches;
-  const eyes = document.getElementById('eyes');
-  const lantern = document.getElementById('lantern');
-  let tx = 0, ty = 0, cx = 0, cy = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, M, DPR, bg;
 
-  addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    tx = (e.clientX / innerWidth - .5) * 2;
-    ty = (e.clientY / innerHeight - .5) * 2;
-    lantern.style.setProperty('--mx', e.clientX + 'px');
-    lantern.style.setProperty('--my', e.clientY + 'px');
-  });
+  // ---- paint the unlensed sky into an offscreen canvas ----
+  function paintSky() {
+    seed = 4242;
+    bg = document.createElement('canvas');
+    bg.width = Math.round(W * DPR); bg.height = Math.round(H * DPR);
+    const c = bg.getContext('2d');
+    c.scale(DPR, DPR);
+    c.fillStyle = '#020306'; c.fillRect(0, 0, W, H);
 
-  // fireflies
-  const ctx = flies.getContext('2d');
-  let fw, fh, dpr;
-  const bugs = Array.from({ length: 34 }, () => ({ x: Math.random(), y: .45 + Math.random() * .5, a: Math.random() * 6.28,
-                                                   p: Math.random() * 6.28, s: .6 + Math.random() }));
-  function sizeFlies() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    fw = flies.clientWidth; fh = flies.clientHeight;
-    flies.width = fw * dpr; flies.height = fh * dpr;
-  }
-  sizeFlies();
-  addEventListener('resize', () => { if ((innerHeight > innerWidth * 1.05) !== tall) location.reload(); else sizeFlies(); });
+    const glow = (x, y, r, rgb, a) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
+    };
 
-  function drawFlies(t) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, fw, fh);
-    for (const b of bugs) {
-      if (!reduce) {
-        b.a += (Math.random() - .5) * .25;
-        b.x += Math.cos(b.a) * .00025 * b.s; b.y += Math.sin(b.a) * .00018 * b.s;
-        if (b.x < 0) b.x += 1; if (b.x > 1) b.x -= 1;
-        if (b.y < .4) b.a = Math.PI / 2; if (b.y > .97) b.a = -Math.PI / 2;
+    // faint nebulosity
+    glow(W * .25, H * .35, M * .7, '70,30,90', .10);
+    glow(W * .8, H * .6, M * .6, '20,70,90', .09);
+    glow(W * .55, H * .9, M * .5, '90,40,40', .05);
+
+    // a milky band running corner to corner, with dust
+    const band = x => H * (.92 - .75 * x / W);
+    for (let i = 0; i < 40; i++) { const x = R() * W; glow(x, band(x) + gauss() * M * .06, M * (.12 + R() * .15), '120,130,170', .035); }
+    for (let i = 0; i < 18; i++) { const x = R() * W; glow(x, band(x) + gauss() * M * .03, M * (.05 + R() * .08), '2,3,6', .35); }
+
+    // stars
+    const COLORS = ['155,176,255', '202,215,255', '248,247,255', '248,247,255', '255,244,234', '255,210,161', '255,204,111'];
+    const N = Math.min(5200, Math.round(W * H / 330));
+    for (let i = 0; i < N; i++) {
+      const inBand = R() < .45, x = R() * W, y = inBand ? band(x) + gauss() * M * .09 : R() * H;
+      const mag = Math.pow(R(), 5), col = COLORS[Math.floor(R() * COLORS.length)];
+      const s = .45 + mag * 1.5, a = .25 + mag * .75;
+      if (mag > .35) glow(x, y, s * 5, col, .22 * a);
+      c.fillStyle = `rgba(${col},${a})`; c.beginPath(); c.arc(x, y, s, 0, 6.2832); c.fill();
+    }
+
+    // the objects
+    for (const o of OBJECTS) {
+      const x = o.x * W, y = o.y * H, r = o.r * M;
+      c.save(); c.translate(x, y);
+      if (o.kind === 'spiral') {
+        c.rotate(o.angle); c.scale(1, o.tilt);
+        glow(0, 0, r * 1.25, o.cool ? '120,160,230' : '150,165,215', .2);
+        const n = Math.round(2600 * o.r / .085);
+        for (let i = 0; i < n; i++) {
+          const t = Math.pow(R(), .7), arm = R() < .5 ? 0 : Math.PI;
+          const phi = arm + t * 4.4, rho = r * (.1 + .95 * t), sc = r * (.05 + .07 * t);
+          const px = Math.cos(phi) * rho + gauss() * sc, py = Math.sin(phi) * rho + gauss() * sc;
+          const pink = R() < .07;
+          c.fillStyle = pink ? `rgba(255,140,175,${.35 + R() * .4})` : `rgba(${o.cool ? '185,215,255' : '205,215,255'},${.18 + R() * .5})`;
+          c.fillRect(px, py, .7 + R() * 1.1, .7 + R() * 1.1);
+        }
+        glow(0, 0, r * .42, '255,232,196', .9);
+        glow(0, 0, r * .12, '255,250,240', 1);
+      } else if (o.kind === 'elliptical') {
+        c.scale(1, .72);
+        glow(0, 0, r * 1.4, '255,226,180', .55); glow(0, 0, r * .4, '255,245,225', .9);
+      } else if (o.kind === 'quasar') {
+        glow(0, 0, r * 1.6, '160,170,220', .12);
+        c.rotate(-.7);
+        for (const dir of [1, -1]) {
+          const g = c.createLinearGradient(0, 0, dir * r * 3.2, 0);
+          g.addColorStop(0, 'rgba(160,210,255,.6)'); g.addColorStop(1, 'rgba(160,210,255,0)');
+          c.strokeStyle = g; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, 0); c.lineTo(dir * r * 3.2, dir * r * .15); c.stroke();
+          glow(dir * r * 3, dir * r * .14, r * .35, '150,190,255', .25);
+        }
+        glow(0, 0, r * .55, '210,230,255', .9); glow(0, 0, r * .12, '255,255,255', 1);
+      } else if (o.kind === 'irregular') {
+        for (let i = 0; i < 9; i++) glow(gauss() * r * .5, gauss() * r * .35, r * (.25 + R() * .35), '150,180,255', .22);
+        for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(200,220,255,${.2 + R() * .5})`; c.fillRect(gauss() * r * .55, gauss() * r * .4, 1, 1); }
+      } else if (o.kind === 'remnant') {
+        for (let i = 0; i < 1600; i++) {
+          const a = R() * 6.2832, rho = r * (1 + gauss() * .06 + .05 * Math.sin(a * 3 + .7) + .03 * Math.sin(a * 7 + 2));
+          const red = Math.sin(a * 3 + 1) > 0;
+          c.fillStyle = red ? `rgba(255,105,90,${.12 + R() * .35})` : `rgba(95,211,196,${.12 + R() * .35})`;
+          c.fillRect(Math.cos(a) * rho, Math.sin(a) * rho, 1.1, 1.1);
+        }
+        glow(0, 0, r * 1.1, '120,80,90', .1); glow(0, 0, 2.5, '230,240,255', .9);
       }
-      const glow = Math.max(0, Math.sin(t / 900 * b.s + b.p));
-      if (glow < .05) continue;
-      const x = b.x * fw, y = b.y * fh, r = 1.1 + glow * 1.4;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r * 6);
-      g.addColorStop(0, `rgba(222,255,170,${.85 * glow})`);
-      g.addColorStop(.25, `rgba(200,240,140,${.25 * glow})`);
-      g.addColorStop(1, 'rgba(200,240,140,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(x, y, r * 6, 0, 6.29); ctx.fill();
+      c.restore();
     }
   }
+
+  // ---- WebGL: ray-trace every pixel back through a point-mass lens ----
+  const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  let prog, uLens, uRes, uRE, uRS, tex;
+  if (gl) {
+    const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+    const fs = `precision highp float;
+      uniform sampler2D bg; uniform vec2 res, lens; uniform float rE, rS;
+      vec3 trace(vec2 px) {
+        vec2 th = px - lens;
+        float r2 = max(dot(th, th), 1e-3);
+        vec2 beta = th - rE * rE * th / r2;          // lens equation: beta = theta - theta_E^2 theta / |theta|^2
+        vec2 uv = (lens + beta) / res;
+        if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) return vec3(0.);
+        return texture2D(bg, uv).rgb;
+      }
+      void main() {
+        vec2 px = gl_FragCoord.xy;
+        vec3 col = .25 * (trace(px + vec2(-.25, -.25)) + trace(px + vec2(.25, -.25)) + trace(px + vec2(-.25, .25)) + trace(px + vec2(.25, .25)));
+        float r = length(px - lens);
+        col *= smoothstep(rS * .93, rS * 1.03, r);                                   // the shadow
+        float q = (r - rS * 1.07) / (rS * .045);
+        col += vec3(1., .84, .66) * exp(-q * q) * .28;                                    // photon ring
+        gl_FragColor = vec4(col, 1.);
+      }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+                                if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uLens = gl.getUniformLocation(prog, 'lens'); uRes = gl.getUniformLocation(prog, 'res');
+    uRE = gl.getUniformLocation(prog, 'rE'); uRS = gl.getUniformLocation(prog, 'rS');
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  }
+  const ctx2d = gl ? null : canvas.getContext('2d');   // no WebGL: just show the sky, unlensed
+
+  // ---- tags ----
+  const tagsEl = document.getElementById('tags'), paths = document.getElementById('paths');
+  for (const o of OBJECTS) {
+    o.el = document.createElement('a');
+    o.el.className = 'tag' + (o.big ? ' big' : '');
+    o.el.href = o.href; o.el.tabIndex = -1;
+    o.el.innerHTML = `<em>${o.name}</em><span>${o.cat}</span>`;
+    tagsEl.appendChild(o.el);
+    const p = document.createElement('a'); p.href = o.href; p.textContent = o.name; paths.appendChild(p);
+  }
+
+  function resize() {
+    W = innerWidth; H = innerHeight; M = Math.min(W, H) * (W < 640 ? 1.3 : 1);   // phones: everything a bit bigger
+    DPR = Math.min(devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    paintSky();
+    if (gl) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, bg);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+    } else ctx2d.drawImage(bg, 0, 0);
+    for (const o of OBJECTS) {
+      const r = o.r * M, below = Math.max(r * (o.kind === 'spiral' ? o.tilt + .15 : 1.1), rE() * 1.1) + 10;
+      o.el.style.left = Math.min(Math.max(o.x * W, 70), W - 70) + 'px';
+      o.el.style.top = (o.y * H + below) + 'px';
+    }
+  }
+  const rE = () => M * .085;   // Einstein radius, in CSS px
+  let resizeT; addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 120); });
+  resize();
+
+  // ---- the lens follows you (heavy things lag a little) ----
+  let lx = W * .5, ly = H * .5, tx = W * .62, ty = H * .3, lastMove = -1e9, reveal = true;
+  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; lastMove = performance.now(); });
+  addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; lastMove = performance.now(); });
+  setTimeout(() => { reveal = false; }, 4500);
+
+  function hit(x, y) {
+    return OBJECTS.find(o => Math.hypot(x - o.x * W, y - o.y * H) < Math.max(o.r * M * 1.15, 26));
+  }
+  canvas.addEventListener('click', e => { const o = hit(e.clientX, e.clientY); if (o) location.href = o.href; });
+  canvas.addEventListener('pointermove', e => { document.body.classList.toggle('over', !!hit(e.clientX, e.clientY)); });
+
+  const hud = document.getElementById('hud'), hint = document.getElementById('hint');
+  const pad = (n, w = 2) => String(Math.floor(n)).padStart(w, '0');
 
   function frame(t) {
-    if (touch) { tx = Math.sin(t / 7000) * .6; ty = Math.sin(t / 11000) * .3; }
-    cx += (tx - cx) * .045; cy += (ty - cy) * .045;
-    for (const [el, d] of movers) el.style.transform = `translate3d(${f(-cx * d * 90)}px, ${f(-cy * d * 32)}px, 0)`;
-    // the eyes look toward you
-    eyes.setAttribute('transform', `translate(${f(cx * 3)} ${f(cy * 1.5)})`);
-    drawFlies(t);
+    const idle = t - lastMove > (touch ? 2500 : 9000);
+    if (idle && !reduce) {   // wander on a slow Lissajous path that drifts past everything
+      tx = W * (.5 + .36 * Math.sin(t / 9000)); ty = H * (.5 + .3 * Math.sin(t / 12700 + 1));
+    }
+    const k = idle ? .02 : .14;
+    lx += (tx - lx) * k; ly += (ty - ly) * k;
+
+    if (gl) {
+      gl.uniform2f(uLens, lx * DPR, (H - ly) * DPR);
+      gl.uniform1f(uRE, rE() * DPR); gl.uniform1f(uRS, rE() * .3 * DPR);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    for (const o of OBJECTS) {
+      const d = Math.hypot(lx - o.x * W, ly - o.y * H);
+      let a = Math.min(1, Math.max(0, 1 - (d - rE() * 1.3) / (rE() * 1.8)));
+      if (reveal || touch) a = Math.max(a, touch ? .85 : .6);
+      o.el.style.opacity = a.toFixed(2);
+      o.el.classList.toggle('on', a > .5);
+    }
+    if (lastMove > 0) hint.style.opacity = 0;
+
+    // a pretend instrument readout: screen position as sky coordinates
+    const ra = lx / W * 24, dec = 60 - ly / H * 120;
+    hud.textContent = `RA  ${pad(ra)}h ${pad(ra * 60 % 60)}m ${pad(ra * 3600 % 60)}s\n` +
+                      `DEC ${dec < 0 ? '−' : '+'}${pad(Math.abs(dec))}° ${pad(Math.abs(dec) * 60 % 60)}′\n` +
+                      `θE  ${(rE() / 100).toFixed(2)}″   M ≈ 4.3×10⁶ M☉`;
     requestAnimationFrame(frame);
   }
-  if (reduce) drawFlies(1000); else requestAnimationFrame(frame);
-
-  // ---- labels: shown briefly at first, on touch screens always, and when you're lost ----
-  const lost = document.getElementById('lost');
-  let pinned = touch;
-  if (!touch) setTimeout(() => { if (!pinned) document.body.classList.remove('reveal'); }, 4500);
-  lost.addEventListener('click', () => {
-    pinned = !pinned;
-    document.body.classList.toggle('reveal', pinned);
-    lost.setAttribute('aria-pressed', pinned);
-    lost.textContent = pinned ? 'found.' : 'lost?';
-  });
+  requestAnimationFrame(frame);
 
   // ---- whispers ----
   const whisper = document.getElementById('whisper');
   let last = -1;
   function whisperNext() {
     let i; do { i = Math.floor(Math.random() * WHISPERS.length); } while (i === last);
-    last = i;
-    whisper.style.opacity = 0;
-    setTimeout(() => { whisper.textContent = WHISPERS[i]; whisper.style.opacity = 1; }, reduce ? 0 : 1500);
+    last = i; whisper.style.opacity = 0;
+    setTimeout(() => { whisper.textContent = WHISPERS[i]; whisper.style.opacity = 1; }, reduce ? 0 : 1400);
   }
   whisperNext();
-  if (!reduce) setInterval(whisperNext, 9000);
+  if (!reduce) setInterval(whisperNext, 10000);
 })();
 </script>
 </body>
