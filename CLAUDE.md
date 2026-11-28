@@ -12,9 +12,9 @@ To preview locally, serve the repo root with any static server, e.g. `python -m 
 
 The site was rewritten in Nov 2026. The new site lives at the repo root; the entire pre-2026 site was moved, unchanged, into `old/` (still served at `/old/`).
 
-- `index.html`: the homepage, a self-contained parallax "foggy forest" (inline CSS and JS, no images). The scene is generated at load by JS as stacked SVG layers (`layer(depth, svg)`) with fog bands (`fog(...)`) between them. A seeded RNG keeps the trees the same on every visit, so changing the seed or the number of `R()` calls reshuffles the whole forest. Mouse movement translates each layer by its depth; on touch screens the scene drifts on its own and labels stay visible. All layers share a 1600×900 viewBox with `xMidYMax slice`, so content near the edges or top gets cropped on unusual aspect ratios. Keep clickable things roughly within x 350–1300.
+- `index.html`: the homepage, a self-contained parallax "foggy forest" (inline CSS and JS, no images). The scene is generated at load by JS as stacked SVG layers (`layer(depth, svg)`) with fog bands (`fog(...)`) between them. A seeded RNG keeps the trees the same on every visit, so changing the seed or the number of `R()` calls reshuffles the whole forest. Mouse movement translates each layer by its depth; on touch screens the scene drifts on its own and labels stay visible. There are two compositions, picked at load by the `L` layout table. Wide screens use a 1600×900 viewBox; keep clickable things roughly within x 350–1300. Portrait screens (phones) use 900×1800 with the forest stacked by depth; keep things within about x 140–790, because layers are oversized by 6% for parallax and get cropped. Both use `xMidYMax slice`. Rotating across the two layouts reloads the page. Hotspots are drawn once in landscape coordinates and moved per layout with `L.at` transforms (`place(...)`), so check both layouts after moving anything.
   - Clickable things are `<a class="hot">` elements inside the layers: cabin → `minecraft.html`, signpost → portfolio and CV PDFs, eyes → `ai.austinmiller.net`, gravestone → `old/`, TV → `howtojellyfin.html`, wisps → social links (the `SOCIALS` array). Trees in front of a hotspot leave a gap via the exclusion ranges (`CABIN`, `SIGN`, …), which have to be updated if a hotspot moves.
-  - The `#paths` nav duplicates every link in plain text. It is hidden on wide screens and shown on portrait screens, where the scene is cropped. Keep it in sync with the hotspots.
+  - The visually hidden `#paths` nav duplicates every link in plain text for screen readers. Keep it in sync with the hotspots.
 - `minecraft.html`: the Minecraft server info (address, port, console instructions, DNS), restyled to match the dark theme.
 - `howtojellyfin.html`: Jellyfin connection instructions, restyled to match (CRT-blue accent, the logo on a TV).
 - `assets/`: images used by the new pages.
@@ -22,7 +22,7 @@ The site was rewritten in Nov 2026. The new site lives at the repo root; the ent
 
 Pages are standalone HTML with inline styles; there are no shared CSS or JS files yet. The only external dependency is Google Fonts (Caveat).
 
-To check the look without a GUI: `firefox --headless --window-size=1600,900 --screenshot out.png http://localhost:8000/` (with a local server running).
+To check the look without a GUI: `firefox --headless --window-size=1600,900 --screenshot out.png http://localhost:8000/` (with a local server running). Also check a phone size such as `390,844`.
 
 ## Notes
 

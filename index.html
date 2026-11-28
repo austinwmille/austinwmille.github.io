@@ -45,7 +45,8 @@
            opacity: 0; transition: opacity .7s; pointer-events: none; }
   .wisp .label { font-size: 25px; }
   .hot:hover .label, .hot:focus-visible .label { opacity: .92; transition-duration: .25s; }
-  body.reveal .label { opacity: .75; }
+  body.reveal .label { opacity: .8; }
+  @media (hover: none) { body.reveal .label { opacity: .95; } #lost { display: none; } }
   .carve { font-family: var(--hand); font-size: 18px; text-anchor: middle; fill: #3d4c53; pointer-events: none; }
 
   .flicker { animation: flicker 4.3s infinite steps(1); }
@@ -74,16 +75,9 @@
           color: rgba(214, 221, 224, .3); cursor: pointer; transition: color .4s; }
   #lost:hover, #lost:focus-visible { color: rgba(214, 221, 224, .8); outline: none; }
 
-  /* plain list of paths: for screen readers, and shown on tall narrow screens where the scene is cropped */
+  /* plain list of every link, for screen readers */
   #paths { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #paths a { color: rgba(214, 221, 224, .7); text-decoration: none; margin: 0 .45em; white-space: nowrap; }
-  @media (max-aspect-ratio: 1/1) {
-    #paths { position: fixed; z-index: 2; width: auto; height: auto; clip-path: none; overflow: visible;
-             left: 0; right: 0; bottom: max(2.5vh, env(safe-area-inset-bottom)); padding: 0 16px;
-             text-align: center; font-size: 1.3rem; line-height: 1.9; text-shadow: 0 0 10px #000; }
-    #lost { display: none; }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -118,7 +112,27 @@
 
 <script>
 (() => {
-  const W = 1600, H = 900;
+  // phones held upright get their own, taller composition instead of a cropped slice of the wide one
+  const tall = innerHeight > innerWidth * 1.05;
+  const W = tall ? 900 : 1600, H = tall ? 1800 : 900;
+  // place(x, y, s, ax, ay): draw an object that was designed around (ax, ay) at (x, y), scaled by s
+  const place = (x, y, s, ax, ay) => `translate(${x} ${y}) scale(${s}) translate(${-ax} ${-ay})`;
+  const L = tall ? {
+    stars: 700, moon: [690, 330], clouds: [[600, 345, 150, 12], [760, 312, 100, 9], [220, 170, 220, 14]],
+    far: 730, farN: 26, midfar: 840, midfarN: 18, mid: 1050, midN: 11, near: 1352, nearN: 7, fg: 1722,
+    fogs: [[36, 14], [43, 15], [55, 16], [83, 18]],
+    excl: { CABIN: [215, 455], EYES: [530, 670], SIGN: [140, 370], GRAVE: [440, 560], TV: [650, 795] },
+    at: { cabin: place(335, 1050, 1.25, 500, 704), eyes: place(600, 990, 1.2, 1075, 642), sign: place(255, 1352, 1.35, 345, 790),
+          grave: place(500, 1356, 1.35, 1032, 795), tv: place(720, 1352, 1.35, 1226, 788) },
+    wisp: i => [165 + i * 95, i % 2 ? 1650 : 1585], wispLabel: 34,
+  } : {
+    stars: 560, moon: [1235, 270], clouds: [[1180, 283, 130, 11], [1300, 255, 90, 8], [420, 120, 260, 14]],
+    far: 610, farN: 46, midfar: 650, midfarN: 30, mid: 700, midN: 17, near: 785, nearN: 10, fg: 872,
+    fogs: [[50, 22], [56, 24], [64, 22], [80, 26]],
+    excl: { CABIN: [555, 725], EYES: [1025, 1125], SIGN: [350, 530], GRAVE: [1040, 1135], TV: [1150, 1275] },
+    at: { cabin: 'translate(140 0)', eyes: '', sign: 'translate(95 0)', grave: 'translate(55 0)', tv: 'translate(-15 0)' },
+    wisp: i => [600 + i * 70, i % 2 ? 842 : 808], wispLabel: 25,
+  };
 
   // ---- the stuff that matters: where things link to ----
   const SOCIALS = [
@@ -206,13 +220,13 @@
   }
 
   // where clickable things stand, so trees in front of them leave a gap
-  const CABIN = [555, 725], EYES = [1025, 1125], SIGN = [350, 530], GRAVE = [1040, 1135], TV = [1150, 1275];
+  const { CABIN, EYES, SIGN, GRAVE, TV } = L.excl;
 
   // sky
   let stars = '';
   for (let i = 0; i < 160; i++) {
     const cls = R() < .25 ? ' class="tw"' : '';
-    stars += `<circle${cls} cx="${f(rr(0, W))}" cy="${f(Math.pow(R(), 1.7) * 560)}" r="${f(rr(.4, 1.3))}" fill="#dfe8ee" opacity="${f(rr(.15, .75))}" style="animation-delay:${f(-rr(0, 5))}s"/>`;
+    stars += `<circle${cls} cx="${f(rr(0, W))}" cy="${f(Math.pow(R(), 1.7) * L.stars)}" r="${f(rr(.4, 1.3))}" fill="#dfe8ee" opacity="${f(rr(.15, .75))}" style="animation-delay:${f(-rr(0, 5))}s"/>`;
   }
   layer(.02, `
     <defs>
@@ -224,27 +238,29 @@
     </defs>
     <rect width="${W}" height="${H}" fill="url(#sky)"/>
     ${stars}
-    <circle cx="1235" cy="270" r="190" fill="url(#halo)"/>
-    <circle cx="1235" cy="270" r="33" fill="#d3dbd8"/>
-    <circle cx="1246" cy="263" r="7" fill="#bfc9c6" opacity=".5"/><circle cx="1224" cy="281" r="5" fill="#bfc9c6" opacity=".45"/>
+    <g transform="translate(${L.moon[0] - 1235} ${L.moon[1] - 270})">
+      <circle cx="1235" cy="270" r="190" fill="url(#halo)"/>
+      <circle cx="1235" cy="270" r="33" fill="#d3dbd8"/>
+      <circle cx="1246" cy="263" r="7" fill="#bfc9c6" opacity=".5"/><circle cx="1224" cy="281" r="5" fill="#bfc9c6" opacity=".45"/>
+    </g>
     <g filter="url(#cloudblur)" fill="#0b1216" opacity=".75">
-      <ellipse cx="1180" cy="283" rx="130" ry="11"/><ellipse cx="1300" cy="255" rx="90" ry="8"/><ellipse cx="420" cy="120" rx="260" ry="14"/>
+      ${L.clouds.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('')}
     </g>`);
 
   // far trees
-  layer(.06, treeRow({ base: 610, color: '#25303a', count: 46, h: [90, 170], w: [20, 36] }) + ground(612, '#25303a', 6));
-  fog(.08, 50, 22, .5, 190, 0);
+  layer(.06, treeRow({ base: L.far, color: '#25303a', count: L.farN, h: [90, 170], w: [20, 36] }) + ground(L.far + 2, '#25303a', 6));
+  fog(.08, ...L.fogs[0], .5, 190, 0);
 
   // middle-far trees
-  layer(.11, treeRow({ base: 650, color: '#18222a', count: 30, h: [150, 270], w: [28, 48], dead: .08 }) + ground(652, '#18222a', 8));
-  fog(.13, 56, 24, .42, 150, 300);
+  layer(.11, treeRow({ base: L.midfar, color: '#18222a', count: L.midfarN, h: [150, 270], w: [28, 48], dead: .08 }) + ground(L.midfar + 2, '#18222a', 8));
+  fog(.13, ...L.fogs[1], .42, 150, 300);
 
   // middle trees: the cabin and the eyes live here
   layer(.18, `
     <defs><radialGradient id="warm"><stop offset="0" stop-color="#ffb35c" stop-opacity=".85"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient></defs>
-    ${treeRow({ base: 700, color: '#10171c', count: 17, h: [240, 390], w: [40, 64], dead: .15, excl: [CABIN, EYES] })}
-    ${ground(702, '#10171c', 6)}
-    <g transform="translate(140 0)"><a class="hot" href="minecraft.html" aria-label="Minecraft server">
+    ${treeRow({ base: L.mid, color: '#10171c', count: L.midN, h: [240, 390], w: [40, 64], dead: .15, excl: [CABIN, EYES] })}
+    ${ground(L.mid + 2, '#10171c', 6)}
+    <g transform="${L.at.cabin}"><a class="hot" href="minecraft.html" aria-label="Minecraft server">
       <circle class="flicker" cx="477" cy="668" r="85" fill="url(#warm)" opacity=".4"/>
       <g class="smoke"><circle cx="532" cy="596" r="6" style="animation-delay:0s"/><circle cx="532" cy="596" r="6" style="animation-delay:-2.3s"/><circle cx="532" cy="596" r="6" style="animation-delay:-4.6s"/></g>
       <rect x="526" y="604" width="12" height="30" fill="#10171c"/>
@@ -255,12 +271,12 @@
       <rect x="512" y="666" width="18" height="38" fill="#0b1014"/>
       <text class="label" x="500" y="582">minecraft server</text>
     </a></g>
-    <a class="hot" href="https://ai.austinmiller.net" aria-label="the AI, at ai.austinmiller.net">
+    <g transform="${L.at.eyes}"><a class="hot" href="https://ai.austinmiller.net" aria-label="the AI, at ai.austinmiller.net">
       <rect x="1035" y="608" width="80" height="66" fill="transparent"/>
       <g id="eyes"><ellipse class="eyes" cx="1064" cy="642" rx="4.6" ry="2.7"/><ellipse class="eyes" cx="1086" cy="642" rx="4.6" ry="2.7"/></g>
       <text class="label" x="1075" y="598">the AI (it's watching)</text>
-    </a>`);
-  fog(.2, 64, 22, .45, 115, 120);
+    </a></g>`);
+  fog(.2, ...L.fogs[2], .45, 115, 120);
 
   // near trees: the signpost, the grave and the television
   const C4 = '#0a0f12', STONE = '#1a2227';
@@ -269,10 +285,10 @@
       <radialGradient id="blue"><stop offset="0" stop-color="#8fc3e6" stop-opacity=".7"/><stop offset="1" stop-color="#8fc3e6" stop-opacity="0"/></radialGradient>
       <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#05080a"/></pattern>
     </defs>
-    ${treeRow({ base: 785, color: C4, count: 10, h: [400, 580], w: [55, 85], dead: .3, excl: [CABIN, EYES, SIGN, GRAVE, TV] })}
-    ${ground(787, C4, 5)}
+    ${treeRow({ base: L.near, color: C4, count: L.nearN, h: [400, 580], w: [55, 85], dead: .3, excl: [CABIN, EYES, SIGN, GRAVE, TV] })}
+    ${ground(L.near + 2, C4, 5)}
 
-    <g transform="translate(95 0)"><g transform="rotate(-3 345 790)">
+    <g transform="${L.at.sign}"><g transform="rotate(-3 345 790)">
       <rect x="340" y="616" width="11" height="176" fill="${C4}"/>
       <a class="hot" href="xtra/portfolio.pdf" aria-label="Portfolio (PDF)">
         <path d="M352 633L352 661L282 661L265 647L282 633Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
@@ -286,7 +302,7 @@
       </a>
     </g>
 </g>
-    <g transform="translate(55 0)"><a class="hot" href="old/" aria-label="the old site">
+    <g transform="${L.at.grave}"><a class="hot" href="old/" aria-label="the old site">
       <g transform="rotate(-5 1032 790)">
         <path d="M1002 795V738Q1002 708 1032 708Q1062 708 1062 738V795Z" fill="${STONE}" stroke="${C4}" stroke-width="2"/>
         <text class="carve" x="1032" y="747" style="font-size:21px">RIP</text>
@@ -295,7 +311,7 @@
       <text class="label" x="1032" y="690">the old site (RIP)</text>
     </a></g>
 
-    <g transform="translate(-15 0)"><a class="hot" href="howtojellyfin.html" aria-label="Jellyfin">
+    <g transform="${L.at.tv}"><a class="hot" href="howtojellyfin.html" aria-label="Jellyfin">
       <circle class="screen" cx="1226" cy="748" r="95" fill="url(#blue)" opacity=".45"/>
       <g transform="rotate(4 1226 788)">
         <path d="M1226 716L1199 680M1226 716L1256 676" stroke="${C4}" stroke-width="2.5"/>
@@ -317,24 +333,25 @@
   let grass = '';
   for (let x = -40; x < W + 40; x += rr(5, 11)) {
     const hgt = rr(12, 42), lean = rr(-14, 14);
-    grass += `M${f(x)} 878Q${f(x + lean * .4)} ${f(878 - hgt * .6)} ${f(x + lean)} ${f(878 - hgt)}`;
+    const gy = L.fg + 6;
+    grass += `M${f(x)} ${gy}Q${f(x + lean * .4)} ${f(gy - hgt * .6)} ${f(x + lean)} ${f(gy - hgt)}`;
   }
   let wisps = '';
   SOCIALS.forEach(([name, href], i) => {
-    const x = 600 + i * 70, y = i % 2 ? 842 : 808;
+    const [x, y] = L.wisp(i);
     wisps += `<a class="hot wisp" href="${href}" aria-label="${name}" style="animation-delay:${f(-i * 1.7)}s">
       <circle cx="${x}" cy="${y}" r="22" fill="url(#wispg)"/>
       <circle cx="${x}" cy="${y}" r="4.2" fill="#eaf6ff"/>
-      <text class="label" x="${x}" y="${y - 28}">${name}</text></a>`;
+      <text class="label" x="${x}" y="${y - L.wispLabel - 4}" style="font-size:${L.wispLabel}px">${name}</text></a>`;
   });
   layer(.48, `
     <defs><radialGradient id="wispg"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".6"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></radialGradient></defs>
-    ${ground(872, '#030405', 4)}
+    ${ground(L.fg, '#030405', 4)}
     <path d="${grass}" stroke="#030405" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    <path d="M-40 -20L92 -20Q70 380 104 920L-40 920Z" fill="#020303"/>
-    <path d="M1640 -20L1500 -20Q1528 420 1486 920L1640 920Z" fill="#020303"/>
+    <path d="M-40 -20L${tall ? 40 : 92} -20Q${tall ? 30 : 70} ${H * .42} ${tall ? 52 : 104} ${H + 20}L-40 ${H + 20}Z" fill="#020303"/>
+    <path d="M${W + 40} -20L${W - (tall ? 40 : 100)} -20Q${W - (tall ? 28 : 72)} ${H * .47} ${W - (tall ? 54 : 114)} ${H + 20}L${W + 40} ${H + 20}Z" fill="#020303"/>
     ${wisps}`);
-  fog(.5, 80, 26, .32, 85, 500);
+  fog(.5, ...L.fogs[3], .32, 85, 500);
 
   // ---- motion ----
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -361,7 +378,8 @@
     fw = flies.clientWidth; fh = flies.clientHeight;
     flies.width = fw * dpr; flies.height = fh * dpr;
   }
-  sizeFlies(); addEventListener('resize', sizeFlies);
+  sizeFlies();
+  addEventListener('resize', () => { if ((innerHeight > innerWidth * 1.05) !== tall) location.reload(); else sizeFlies(); });
 
   function drawFlies(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
